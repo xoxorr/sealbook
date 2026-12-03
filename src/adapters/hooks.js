@@ -176,7 +176,23 @@ export async function hook(home, opts = {}) {
   } catch (e) {
     process.stderr.write(`sealbook hook: ${e.message}\n`);
   }
+  if (opts.start_daemon) startDaemonIfDown(home);
   // Gemini CLI parses stdout as JSON: an empty object means "no decision".
   if (opts.agent === 'gemini') process.stdout.write('{}');
   return 0;
+}
+
+/** Used on the slow path (native forwarder could not reach a recorder): start one for the next events. */
+function startDaemonIfDown(home) {
+  import('node:child_process').then(async ({ spawn }) => {
+    const { defaultSocket } = await import('../daemon/daemon.js');
+    const sock = defaultSocket(home);
+    if (process.platform !== 'win32' && fs.existsSync(sock)) {
+      const net = await import('node:net');
+      const alive = await new Promise((r) => { const c = net.createConnection(sock); c.once('connect', () => { c.end(); r(true); }); c.once('error', () => r(false)); });
+      if (alive) return;
+    }
+    const bin = new URL('../../bin/sealbook.js', import.meta.url);
+    spawn(process.execPath, [decodeURIComponent(bin.pathname).replace(/^\/([A-Za-z]:)/, '$1'), 'daemon', '--home', home], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }).catch(() => {});
 }

@@ -15,6 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - name: Build native hook forwarder
+        shell: bash
+        run: |
+          cd native/sealbook-hook
+          cargo build --release
+          out="../bin/$(node -p 'process.platform + "-" + process.arch')"
+          mkdir -p "$out"
+          if [ -f target/release/sealbook-hook.exe ]; then cp target/release/sealbook-hook.exe "$out/"; else cp target/release/sealbook-hook "$out/"; fi
+          ls -la "$out"
       - name: Test
         shell: bash
         run: node --test --test-timeout=60000 test/*.test.js

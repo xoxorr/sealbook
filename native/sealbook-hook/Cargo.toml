@@ -1,0 +1,15 @@
+[package]
+name = "sealbook-hook"
+version = "0.1.0"
+edition = "2021"
+description = "Tiny hook forwarder for SealBook: hands agent hook events to the local SealBook recorder in a few milliseconds."
+license = "Apache-2.0"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

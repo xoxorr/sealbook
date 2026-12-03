@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, paths } from '../core/config.js';
+import { defaultSocket } from '../daemon/daemon.js';
 
 /**
  * `sealbook setup <agent>`: connect an agent to SealBook.
@@ -22,6 +23,7 @@ export function installRuntime(home) {
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
   for (const x of ['bin', 'src', 'package.json']) fs.cpSync(path.join(ROOT, x), path.join(tmp, x), { recursive: true });
+  if (fs.existsSync(path.join(ROOT, 'native', 'bin'))) fs.cpSync(path.join(ROOT, 'native', 'bin'), path.join(tmp, 'native', 'bin'), { recursive: true });
   fs.rmSync(dest, { recursive: true, force: true });
   fs.renameSync(tmp, dest);
   return path.join(dest, 'bin', 'sealbook.js');
@@ -29,9 +31,28 @@ export function installRuntime(home) {
 
 const q = (s) => (/[\s"'$`\\]/.test(s) ? JSON.stringify(s) : s);
 
-function commands(home, script) {
+/** Prebuilt native forwarder for this platform, if the package ships one (see native/sealbook-hook). */
+export function forwarderPath(root = ROOT) {
+  const exe = process.platform === 'win32' ? 'sealbook-hook.exe' : 'sealbook-hook';
+  const f = path.join(root, 'native', 'bin', `${process.platform}-${process.arch}`, exe);
+  return fs.existsSync(f) ? f : null;
+}
+
+function commands(home, script, opts = {}) {
   const base = `${q(process.execPath)} ${q(script)}`;
   const h = home === path.join(os.homedir(), '.sealbook') ? '' : ` --home ${q(home)}`;
+  const fwd = opts.native === false ? null : forwarderPath(path.resolve(path.dirname(script), '..'));
+  if (fwd) {
+    // fast path: native forwarder -> running recorder; slow path (recorder down): the Node hook, which also starts one
+    const { defaultSocket } = opts;
+    const sock = q(defaultSocket(home));
+    return {
+      hook: (agent, event) => `${q(fwd)} --socket ${sock} --agent ${agent}${event ? ' --event ' + event : ''} -- ${base} hook --agent ${agent}${event ? ' --event ' + event : ''} --start-daemon${h}`,
+      guard: `${q(fwd)} --socket ${sock} --guard -- ${base} guard${h}`,
+      mcp: { command: process.execPath, args: [script, 'serve', ...(h ? ['--home', home] : [])] },
+      native: true,
+    };
+  }
   return {
     hook: (agent, event) => `${base} hook --agent ${agent}${event ? ' --event ' + event : ''}${h}`,
     guard: `${base} guard${h}`,
@@ -40,7 +61,7 @@ function commands(home, script) {
 }
 
 const HOME = () => os.homedir();
-const isOurs = (cmd) => typeof cmd === 'string' && /sealbook(\.js)?["']?\s+(hook|guard)\b/.test(cmd);
+const isOurs = (cmd) => typeof cmd === 'string' && (/sealbook(\.js)?["']?\s+(hook|guard)\b/.test(cmd) || /sealbook-hook(\.exe)?["']?\s/.test(cmd));
 
 /** Agents SealBook knows how to wire up. */
 export const TARGETS = {
@@ -193,7 +214,7 @@ export function setupAgent(home, agent, opts = {}) {
   const t = TARGETS[agent];
   if (!t) throw new Error(`모르는 에이전트: ${agent} (가능: ${Object.keys(TARGETS).join(', ')})`);
   const script = opts.apply && !opts.remove && !opts.script ? installRuntime(home) : (opts.script || path.join(home, 'runtime', 'bin', 'sealbook.js'));
-  const cmds = commands(home, script);
+  const cmds = commands(home, script, { native: opts.native, defaultSocket });
   const changes = [];
   const sbCfgFile = paths(home).config;
   const sbCfg = fs.existsSync(sbCfgFile) ? JSON.parse(fs.readFileSync(sbCfgFile, 'utf8')) : {};

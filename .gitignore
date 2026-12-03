@@ -3,3 +3,4 @@ node_modules/
 bench/results/*.raw.json
 *.log
 .tmp/
+native/sealbook-hook/target/

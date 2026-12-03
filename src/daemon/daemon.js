@@ -5,7 +5,15 @@ import { loadConfig, loadKey, paths } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { RecordBuilder } from '../core/pipeline.js';
 import { storeOptions } from '../core/signing.js';
+import { createHash } from 'node:crypto';
 import { recordHookEvent } from '../adapters/hooks.js';
+import { guardDecision } from '../adapters/guard.js';
+
+/** Default local endpoint for a SealBook home: a unix socket in the home, or a per-home named pipe on Windows. */
+export function defaultSocket(home) {
+  if (process.platform === 'win32') return '\\\\.\\pipe\\sealbook-' + createHash('sha256').update(path.resolve(home).toLowerCase()).digest('hex').slice(0, 12);
+  return path.join(home, 'sealbook.sock');
+}
 
 /**
  * Separate-account recorder ("strong mode").
@@ -24,7 +32,7 @@ export async function runDaemon(home, { socket, log = (m) => process.stderr.writ
   const key = loadKey(home);
   const store = new ChainStore(p.log, storeOptions(cfg, home, { fsync: 'interval', fsyncMs: cfg.fsync_ms })).open();
   const builder = new RecordBuilder({ cfg, key, home });
-  const sock = socket || (cfg.daemon && cfg.daemon.socket) || path.join(home, 'sealbook.sock');
+  const sock = socket || (cfg.daemon && cfg.daemon.socket) || defaultSocket(home);
   if (process.platform !== 'win32') {
     try { fs.unlinkSync(sock); } catch {}
     // the log must stay readable for queries and the viewer; keys stay private to this account
@@ -44,6 +52,10 @@ export async function runDaemon(home, { socket, log = (m) => process.stderr.writ
         store.append(recs);
         if (msg.sync) store.sync();
         return { ok: true, n: recs.length };
+      }
+      case 'guard': {
+        const d = guardDecision(home, msg.input || {});
+        return { ok: true, block: d.block, reason: d.reason };
       }
       case 'hook': {
         const r = recordHookEvent(home, msg.input || {}, { agent: msg.agent, event: msg.event, store });
