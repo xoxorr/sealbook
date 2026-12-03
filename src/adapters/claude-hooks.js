@@ -28,8 +28,9 @@ export function recordHookEvent(home, input, { t = Date.now() } = {}) {
   const type = TYPES[input.hook_event_name] || 'hook.other';
   const session = 'cc-' + String(input.session_id || 'unknown');
   const stateFile = path.join(p.state, 'hook-' + session.replace(/[^\w.-]/g, '_') + '.json');
-  let st = { prompt: null, last: null, pre: {} };
+  let st = { prompt: null, last: null, pre: {}, preT: {} };
   try { st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
+  st.preT = st.preT || {};
   const links = {};
   const evt = { src: 'hook', session, type, t, links };
   const toolKey = input.tool_use_id || 'tool:' + input.tool_name;
@@ -56,6 +57,7 @@ export function recordHookEvent(home, input, { t = Date.now() } = {}) {
   if (type === 'hook.post') {
     const r = input.tool_response;
     rec.status = r && typeof r === 'object' && (r.is_error || r.isError || r.interrupted) ? 'tool_error' : 'ok';
+    if (st.preT[toolKey]) rec.dur_ms = Math.max(0, t - st.preT[toolKey]);
   }
   const store = new ChainStore(p.log, { fsync: 'never' }).open();
   const [sealed] = store.append([rec]);
@@ -64,10 +66,11 @@ export function recordHookEvent(home, input, { t = Date.now() } = {}) {
   if (type === 'hook.pre') {
     st.last = sealed.id;
     st.pre[toolKey] = sealed.id;
+    st.preT[toolKey] = t;
     const keys = Object.keys(st.pre);
-    if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) delete st.pre[k];
+    if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) { delete st.pre[k]; delete st.preT[k]; }
   }
-  if (type === 'hook.post') delete st.pre[toolKey];
+  if (type === 'hook.post') { delete st.pre[toolKey]; delete st.preT[toolKey]; }
   fs.mkdirSync(p.state, { recursive: true });
   fs.writeFileSync(stateFile, JSON.stringify(st));
   return sealed;

@@ -1,0 +1,27 @@
+{
+  "//": "Example hooks block for Claude Code. Merge the \"hooks\" object into your project's Claude Code settings file yourself. Requires sealbook on PATH.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|MultiEdit|Write|NotebookEdit|Read",
+        "hooks": [{ "type": "command", "command": "sealbook guard" }]
+      },
+      {
+        "matcher": "*",
+        "hooks": [{ "type": "command", "command": "sealbook hook" }]
+      }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "sealbook hook" }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "sealbook hook" }] }
+    ],
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "sealbook hook" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sealbook hook" }] }
+    ]
+  }
+}

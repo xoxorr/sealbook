@@ -1,0 +1,19 @@
+{
+  "servers": {
+    "fs": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/project"] },
+    "remote": { "type": "http", "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer REPLACE_ME" } }
+  },
+  "naming": "auto",
+  "query_tool": { "enabled": true, "name": "sealbook_query", "default_limit": 10, "max_limit": 50 },
+  "durability": "batched",
+  "flush_ms": 5,
+  "fsync_ms": 1000,
+  "payload": { "max_inline_bytes": 16384, "head_bytes": 1024, "store_blobs": false, "blob_retention_days": 30 },
+  "redact": {
+    "enabled": true,
+    "rules": { "kr_rrn": true, "ipv4": false },
+    "custom": [{ "name": "employee_id", "pattern": "EMP-\\d{5}" }],
+    "allow": ["git@github.com"]
+  },
+  "notary": { "type": "none" }
+}

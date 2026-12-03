@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sealbook": {
+      "command": "npx",
+      "args": ["-y", "sealbook", "serve"]
+    }
+  }
+}

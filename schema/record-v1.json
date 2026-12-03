@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sealbook.dev/schema/record-v1.json",
+  "title": "sealbook record v1",
+  "description": "One line of a sealbook chain file (chain.jsonl). Each line is the RFC 8785 (JCS) canonical JSON of the record. hash = SHA-256 hex of the canonical JSON of the record without its `hash` member. prev = hash of the record with seq-1 (64 zeros for seq 0).",
+  "type": "object",
+  "required": ["v", "seq", "prev", "hash", "id", "ts", "type", "src"],
+  "properties": {
+    "v": { "const": 1, "description": "Schema major version." },
+    "seq": { "type": "integer", "minimum": 0, "description": "Position in the chain, gapless from 0." },
+    "prev": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "id": { "type": "string", "description": "Record id, unique within the chain. Links refer to it." },
+    "ts": { "type": "string", "format": "date-time", "description": "When sealbook observed the event (UTC)." },
+    "type": {
+      "type": "string",
+      "description": "Event kind. Unknown values must be tolerated by readers (forward compatibility).",
+      "examples": ["genesis", "recovery", "session.start", "session.client", "session.end", "backend.error", "backend.exit",
+        "rpc.request", "rpc.response", "rpc.error", "rpc.notification", "rpc.invalid",
+        "hook.prompt", "hook.pre", "hook.post", "hook.session_start", "hook.stop", "recorder.error"]
+    },
+    "src": { "type": "string", "description": "Input adapter: mcp | hook | sealbook | <plugin>." },
+    "session": { "type": "string", "description": "Gateway session (s-YYYYMMDD-HHMMSS-xxxx) or Claude Code session (cc-<id>)." },
+    "dir": { "enum": ["c2s", "s2c", "g2s", "s2g"], "description": "Message direction: client->server, server->client, gateway->server, server->gateway." },
+    "server": { "type": "string", "description": "Backend server name from the config, or 'sealbook' for messages the gateway answered itself." },
+    "method": { "type": "string", "description": "JSON-RPC method (copied onto responses from their request)." },
+    "rpc_id": { "type": ["string", "integer"], "description": "JSON-RPC id as seen on the wire." },
+    "tool": { "type": "string", "description": "Tool or prompt name for tools/call, prompts/get and hook events." },
+    "status": { "enum": ["ok", "error", "tool_error"], "description": "Responses only. tool_error = result.isError." },
+    "dur_ms": { "type": "number", "description": "Responses only: time between request and response as observed by sealbook." },
+    "links": {
+      "type": "object",
+      "description": "Causal edges to other record ids.",
+      "properties": {
+        "parent": { "type": "string", "description": "Response -> its request." },
+        "follows": { "type": "string", "description": "Previous request of the same session (sequence)." },
+        "cause": { "type": "string", "description": "Request that caused this one (e.g. a tool call that triggered a sampling/roots request; progress -> request)." },
+        "prompt": { "type": "string", "description": "User prompt (hook.prompt) that this action belongs to." }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": { "enum": ["file", "url", "uri", "name"] },
+          "ref": { "type": "string", "description": "Path / URL / URI (redaction applied)." },
+          "op": { "enum": ["read", "write", "use", "returned"], "description": "Heuristic from the tool name; 'returned' = linked in a result." }
+        }
+      }
+    },
+    "body": { "description": "Redacted payload: params for requests/notifications, result for responses, error for errors." },
+    "body_ref": {
+      "type": "object",
+      "description": "Present instead of body when the raw message exceeds payload.max_inline_bytes.",
+      "required": ["bytes", "head", "truncated"],
+      "properties": {
+        "bytes": { "type": "integer" },
+        "head": { "type": "string", "description": "Redacted first payload.head_bytes characters." },
+        "truncated": { "const": true },
+        "blob": { "type": "string", "description": "File name under blobs/ holding the full redacted body (optional, subject to retention)." }
+      }
+    },
+    "raw_mac": { "type": "string", "pattern": "^[0-9a-f]{32}$", "description": "First 128 bits of HMAC-SHA256(local key, exact raw message bytes). Lets the key holder prove which exact bytes passed, without storing them." },
+    "redactions": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "Count of masked values per rule id." }
+  },
+  "additionalProperties": true
+}
