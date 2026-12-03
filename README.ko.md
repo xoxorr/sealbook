@@ -1,6 +1,8 @@
-# sealbook
+<p align="center"><img src="assets/banner.png" alt="SealBook — AI 에이전트용 위변조 방지 블랙박스" width="760"></p>
 
-**AI 에이전트용 위변조 방지 블랙박스.** sealbook은 MCP 관문(프록시)이다. 에이전트는 sealbook 하나에만 연결하고, sealbook이 뒤의 실제 MCP 서버들로 요청을 넘긴다. 그 사이를 오가는 모든 메시지(도구 목록, 도구 호출과 결과, 오류, 리소스·프롬프트 요청)가 에이전트의 의사와 상관없이 로컬 SHA-256 해시 체인에 봉인된다.
+# SealBook
+
+**AI 에이전트용 위변조 방지 블랙박스.** SealBook(명령어는 `sealbook`)은 MCP 관문(프록시)이다. 에이전트는 sealbook 하나에만 연결하고, sealbook이 뒤의 실제 MCP 서버들로 요청을 넘긴다. 그 사이를 오가는 모든 메시지(도구 목록, 도구 호출과 결과, 오류, 리소스·프롬프트 요청)가 에이전트의 의사와 상관없이 로컬 SHA-256 해시 체인에 봉인된다.
 
 [English README](README.md) · [설계·위협 모델·성능 수치](docs/ARCHITECTURE.md) · [기록 스키마](schema/record-v1.json)
 

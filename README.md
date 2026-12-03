@@ -1,6 +1,8 @@
-# sealbook
+<p align="center"><img src="assets/banner.png" alt="SealBook — a tamper-evident flight recorder for AI agents" width="760"></p>
 
-**A tamper-evident flight recorder for AI agents.** sealbook is an MCP gateway: your agent connects to sealbook, sealbook connects to your real MCP servers, and every message in between (tool lists, tool calls and results, errors, resource and prompt requests) is sealed into a local SHA-256 hash chain — whether the agent wants it or not.
+# SealBook
+
+**A tamper-evident flight recorder for AI agents.** SealBook (`sealbook` on the command line) is an MCP gateway: your agent connects to sealbook, sealbook connects to your real MCP servers, and every message in between (tool lists, tool calls and results, errors, resource and prompt requests) is sealed into a local SHA-256 hash chain — whether the agent wants it or not.
 
 [한국어 README](README.ko.md) · [Design / threat model / benchmarks](docs/ARCHITECTURE.md) · [Record schema](schema/record-v1.json)
 
