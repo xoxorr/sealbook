@@ -115,4 +115,4 @@ npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```
 
-라이선스: 아직 정하지 않았다([docs/LICENSE-OPTIONS.md](docs/LICENSE-OPTIONS.md)).
+라이선스: [Apache-2.0](LICENSE).

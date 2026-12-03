@@ -115,4 +115,4 @@ npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```
 
-License: not chosen yet (see [docs/LICENSE-OPTIONS.md](docs/LICENSE-OPTIONS.md)).
+License: [Apache-2.0](LICENSE).
