@@ -27,7 +27,8 @@ function peekResponseId(line) {
  * - With one backend, everything except initialize/ping/the query tool is passed through untouched.
  */
 export class Gateway {
-  constructor({ cfg, recorder, session, write, log = () => {}, trace = null }) {
+  constructor({ cfg, recorder, session, write, log = () => {}, trace = null, home = null }) {
+    this.home = home;
     this.cfg = cfg;
     this.rec = recorder;
     this.session = session;
@@ -427,7 +428,15 @@ export class Gateway {
     this.record('c2s', GW, raw);
     let result;
     try {
-      const text = await this.rec.query((msg.params && msg.params.arguments) || {}, this.session);
+      const args = (msg.params && msg.params.arguments) || {};
+      if (args.op === 'view') {
+        const { ensureViewer } = await import('../view/launcher.js');
+        const open = this.cfg.query_tool.open_browser !== false;
+        const url = await ensureViewer(this.home, { open });
+        this.toClient(GW, rpcResult(msg.id, { content: [{ type: 'text', text: `SealBook viewer ${open ? 'opened in the user\'s browser' : 'running'}: ${url}` }] }));
+        return;
+      }
+      const text = await this.rec.query(args, this.session);
       result = { content: [{ type: 'text', text }] };
     } catch (e) {
       result = { content: [{ type: 'text', text: 'sealbook query failed: ' + e.message }], isError: true };

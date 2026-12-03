@@ -16,7 +16,7 @@ LABELS.secret_field = '비밀값 필드';
  * Read-only local viewer. Binds to 127.0.0.1 only, requires a random token on every request,
  * and rejects foreign Host headers (DNS rebinding). Nothing is sent anywhere.
  */
-export function createViewer(file, { token = randomBytes(16).toString('hex') } = {}) {
+export function createViewer(file, { token = randomBytes(16).toString('hex'), onRequest = null } = {}) {
   let cache = null;
   const load = () => {
     let st;
@@ -60,7 +60,9 @@ export function createViewer(file, { token = randomBytes(16).toString('hex') } =
     if (host !== '127.0.0.1' && host !== 'localhost') return send(res, 403, 'text/plain', 'forbidden host');
     if (url.searchParams.get('t') !== token) return send(res, 403, 'text/plain', 'missing or wrong token');
     try {
+      if (onRequest) onRequest();
       if (url.pathname === '/') return send(res, 200, 'text/html; charset=utf-8', appHtml(token));
+      if (url.pathname === '/api/ping') return json(res, { ok: true, file });
       const { verify, model } = load();
       if (url.pathname === '/api/state') {
         return json(res, {
@@ -109,17 +111,30 @@ function send(res, code, type, body) {
 }
 function json(res, obj, code = 200) { send(res, code, 'application/json; charset=utf-8', JSON.stringify(obj)); }
 
-export async function serveViewer(file, { port = 0, open = true, log = (m) => process.stdout.write(m + '\n') } = {}) {
-  const { handler, token } = createViewer(file);
+export function openBrowser(url) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url.replace(/&/g, '^&')] : [url];
+  try { spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch {}
+}
+
+/**
+ * Run the viewer server. With `stateFile`, the address is recorded so later `sealbook view`,
+ * the desktop app and the agent tool reuse this one instance; with `idleMs` it exits when nobody looked for a while.
+ */
+export async function serveViewer(file, { port = 0, open = true, stateFile = null, idleMs = 0, log = (m) => process.stdout.write(m + '\n') } = {}) {
+  let lastSeen = Date.now();
+  const { handler, token } = createViewer(file, { onRequest: () => { lastSeen = Date.now(); } });
   const server = http.createServer(handler);
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/?t=${token}`;
-  log(`SealBook 뷰어: ${url}`);
-  log('(이 컴퓨터 안에서만 열린다. 끝내려면 Ctrl+C)');
-  if (open) {
-    const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
-    const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-    try { spawn(cmd, args, { stdio: 'ignore', detached: true }).unref(); } catch {}
+  if (stateFile) {
+    fs.writeFileSync(stateFile, JSON.stringify({ pid: process.pid, port: server.address().port, token, url, file, started: new Date().toISOString() }), { mode: 0o600 });
+    const cleanup = () => { try { const st = JSON.parse(fs.readFileSync(stateFile, 'utf8')); if (st.pid === process.pid) fs.unlinkSync(stateFile); } catch {} };
+    process.on('exit', cleanup);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
   }
+  if (idleMs) setInterval(() => { if (Date.now() - lastSeen > idleMs) process.exit(0); }, Math.min(idleMs, 60000)).unref();
+  log(`SealBook 뷰어: ${url}`);
+  if (open) openBrowser(url);
   return { server, url, token };
 }

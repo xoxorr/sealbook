@@ -15,11 +15,14 @@
     "bin",
     "src",
     "schema",
-    "examples",
     "docs",
     "README.md",
     "README.ko.md",
-    "LICENSE"
+    "LICENSE",
+    "examples",
+    "desktop",
+    "assets/logo.png",
+    "assets/logo-256.png"
   ],
   "engines": {
     "node": ">=20"

@@ -7,7 +7,7 @@ export const DEFAULTS = {
   // Backend MCP servers. Same shape as Claude Code's "mcpServers": {name: {command,args,env} | {type:"http", url, headers}}
   servers: {},
   naming: 'auto', // 'auto' (prefix "<server>__" only on name collision) | 'prefix' (always) | 'none'
-  query_tool: { enabled: true, name: 'sealbook_query', default_limit: 10, max_limit: 50 },
+  query_tool: { enabled: true, name: 'sealbook_query', default_limit: 10, max_limit: 50, open_browser: true },
   durability: 'batched', // 'batched' (async, grouped writes) | 'sync' (written + fsync before forwarding)
   flush_ms: 5,
   fsync_ms: 1000,

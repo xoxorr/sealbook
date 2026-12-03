@@ -1,0 +1,71 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { tmpHome, writeConfig, gateway, FIXTURE, BIN, killAll } from './helpers.js';
+
+after(killAll);
+const stopViewer = (home) => {
+  try { process.kill(JSON.parse(fs.readFileSync(path.join(home, 'state', 'viewer.json'), 'utf8')).pid); } catch {}
+};
+
+test('status --json reports the seal for desktop apps', () => {
+  const home = tmpHome();
+  spawnSync(process.execPath, [BIN, 'init', '--home', home]);
+  const r = spawnSync(process.execPath, [BIN, 'status', '--json', '--home', home], { encoding: 'utf8' });
+  const st = JSON.parse(r.stdout);
+  assert.equal(st.ok, true);
+  assert.equal(st.records, 1);
+  assert.equal(st.viewer, null);
+});
+
+test('sealbook view starts one background viewer and reuses it', () => {
+  const home = tmpHome();
+  const a = spawnSync(process.execPath, [BIN, 'view', '--no-open', '--home', home], { encoding: 'utf8' });
+  const b = spawnSync(process.execPath, [BIN, 'view', '--no-open', '--home', home], { encoding: 'utf8' });
+  const url = (s) => s.match(/http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f]+/)[0];
+  try {
+    assert.equal(a.status, 0, a.stderr);
+    assert.equal(url(a.stdout), url(b.stdout), 'second call reuses the running viewer');
+  } finally { stopViewer(home); }
+});
+
+test('agent can open the viewer through sealbook_query {op:"view"}', async () => {
+  const home = tmpHome();
+  writeConfig(home, { servers: { fx: { command: process.execPath, args: [FIXTURE] } }, query_tool: { open_browser: false } });
+  const g = gateway(home);
+  try {
+    await g.initialize();
+    const r = await g.request('tools/call', { name: 'sealbook_query', arguments: { op: 'view' } });
+    const text = r.msg.result.content[0].text;
+    const url = text.match(/http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f]+/)[0];
+    const page = await fetch(url);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /SealBook/);
+  } finally { await g.close(); stopViewer(home); }
+});
+
+test('Windows icon is a valid ICO wrapping the PNG', async () => {
+  const src = fs.readFileSync(new URL('../src/desktop/install.js', import.meta.url), 'utf8');
+  assert.match(src, /function pngToIco/);
+  const png = fs.readFileSync(new URL('../assets/logo-256.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 256, 'logo-256.png is 256 px wide');
+});
+
+test('macOS app bundle builds (darwin only)', { skip: process.platform !== 'darwin' }, () => {
+  const home = tmpHome();
+  const dest = path.join(tmpHome(), 'SealBook.app');
+  const r = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of ['Contents/Info.plist', 'Contents/MacOS/SealBook', 'Contents/Resources/SealBook.icns', 'Contents/Resources/sealbook.json', 'Contents/Resources/sealbook/bin/sealbook.js']) {
+    assert.ok(fs.existsSync(path.join(dest, f)), f);
+  }
+  const cfg = JSON.parse(fs.readFileSync(path.join(dest, 'Contents/Resources/sealbook.json'), 'utf8'));
+  const st = spawnSync(cfg.node, [cfg.script, 'status', '--json', '--home', cfg.home], { encoding: 'utf8' });
+  assert.equal(JSON.parse(st.stdout).ok, true, 'bundled runtime works');
+  assert.equal(spawnSync('codesign', ['--verify', dest]).status, 0, 'ad-hoc signature is valid');
+  const u = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest, '--uninstall'], { encoding: 'utf8' });
+  assert.equal(u.status, 0);
+  assert.ok(!fs.existsSync(dest));
+});

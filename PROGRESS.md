@@ -24,16 +24,21 @@
 
 - [x] 9. 화면 `sealbook view` (+ `--demo`, `--tamper`) — `src/view/*`, test/view.test.js(3)
 
+- [x] 10. 데스크톱: 맥 메뉴 막대 앱(SealBook.app, Swift), 윈도우 트레이(PowerShell), `install-app`, `status`, 에이전트 `op:"view"` — `desktop/*`, `src/desktop/*`, test/desktop.test.js(5)
+
 ## 확인한 것
-- `npm test` 52개 통과: Node 20.19.5, Node 24.22.1.
+- `npm test` 57개 통과: Node 20.19.5, Node 24.22.1.
 - 벤치(Apple M2): 작은 호출 관문 추가 지연 중앙값 0.009ms / p99 0.09ms. 256KB 결과 0.84ms / 1.43ms. sync 모드 약 8.6ms/호출.
-- 조회 도구 토큰(claude -p 실측): 도구 지연 로딩 기본 +14, 전체 정의 +212.
+- 조회 도구 토큰(claude -p 실측): 도구 지연 로딩 기본 +14, 전체 정의 +233 (view 추가 후 재측정).
 - 실제 Claude Code 2.1.326: 임시 `--mcp-config --strict-mcp-config`로 관문 경유 도구 호출 성공, 검증 통과, 원본 전화번호 기록 0건.
 - 훅 어댑터: 임시 파일을 `--settings`로 넘겨 확인. 요청→Read→Bash 연결, 기록 파일 덧붙이기 시도를 guard가 차단.
 - macOS `chflags uappnd`: 덮어쓰기·자르기·삭제 EPERM, 관문 이어쓰기 정상.
 - `npm pack` 후 `npx --package=<tgz> sealbook serve` 동작.
 
+- 맥 앱: ~/Applications에 설치해 메뉴 막대에서 실행 확인(유니버설 바이너리, ad-hoc 서명). 윈도우 트레이는 이 맥에서 실행 시험 못 함.
+
 ## 다음 후보
+- 윈도우 PC에서 트레이·바로 가기 실기 시험.
 - npm 배포.
 - 훅·guard를 러스트 단일 실행 파일로(훅 시작 시간 50~80ms → 수 ms).
 - 기록 서명(작성자 증명), 다른 OS 사용자로 실행하는 강한 모드.

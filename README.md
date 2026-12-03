@@ -11,7 +11,7 @@
 - **The agent can't easily touch it.** OS append-only flag + a Claude Code `PreToolUse` guard hook ("can't"), hash chain ("will be caught").
 - **Private by default.** Personal data and secrets are masked *before* anything is written, with first-class Korean formats (resident/foreigner registration numbers with checksum, phone numbers, business numbers, passport, driver's license) plus cards (Luhn), emails, API keys, JWTs, private keys, passwords. Masked values become keyed HMAC tokens: equal values link, originals don't come back.
 - **Invisible in the hot path.** Results are forwarded byte-for-byte. Measured added latency: **0.009 ms median, 0.09 ms p99** per call (Apple M2). Recording happens in a worker thread.
-- **Cheap in tokens.** One optional read-only tool (`sealbook_query`): **+14 tokens** in Claude Code with tool search, +212 tokens with full definitions. Results are short and paged.
+- **Cheap in tokens.** One optional read-only tool (`sealbook_query`): **+14 tokens** in Claude Code with tool search, +233 tokens with full definitions. Results are short and paged.
 - **Zero runtime dependencies.** Node ≥ 20 built-ins only.
 
 ## See what your agent did
@@ -26,6 +26,12 @@ sealbook view --demo   # look around with sample data first
 - **Seal status first.** Green seal: every record links from first to last. Broken red seal: the page tells you which record was changed.
 - **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch), with results, durations, touched files and 🔒 masked values.
 - **Network** and **Flow** views show how requests, actions and files connect.
+
+**No terminal needed:** `sealbook install-app` adds a desktop app.
+
+- **macOS**: `~/Applications/SealBook.app`. Double-click opens the viewer and puts a wax seal in the menu bar: green while the log verifies, red plus a notification when it breaks. Menu: open viewer, verify now, open at login.
+- **Windows**: a Start-menu shortcut and a seal in the notification area (tray) with the same colors, balloon alert and menu. `--autostart` also starts it with Windows.
+- **From the agent**: ask "show me the log" and the agent calls `sealbook_query {op:"view"}`, which opens the viewer and returns its local URL. Without the MCP gateway, use the slash command in [`examples/claude-code/commands/sealbook.md`](examples/claude-code/commands/sealbook.md).
 
 | Network | Flow | Tampered log |
 |---|---|---|
@@ -130,7 +136,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 52 tests (node:test), Node 20 and 24
+npm test          # 57 tests (node:test), Node 20 and 24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

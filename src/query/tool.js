@@ -9,7 +9,7 @@ export function queryToolDefinition(cfg = {}) {
     inputSchema: {
       type: 'object',
       properties: {
-        op: { type: 'string', enum: ['timeline', 'search', 'get'] },
+        op: { type: 'string', enum: ['timeline', 'search', 'get', 'view'], description: 'view = open the visual log in the user\'s browser' },
         q: { type: 'string' },
         id: { type: 'string', description: 'record id or #seq (op=get)' },
         session: { type: 'string', description: 'current (default) | all | id' },

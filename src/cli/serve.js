@@ -26,7 +26,7 @@ export async function serve(home, opts) {
   const session = opts.session || sessionId();
   const out = process.stdout;
   const gateway = new Gateway({
-    cfg, recorder, session, trace,
+    cfg, recorder, session, trace, home,
     write: (line) => out.write(line + '\n'),
     log: (m) => process.stderr.write(`sealbook: ${m}\n`),
   });

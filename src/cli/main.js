@@ -18,6 +18,8 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   verify [--anchor <앵커>] 해시 체인을 검증한다 (앵커 파일·git log 출력·한 줄 문자열)
   anchor [--git] [--out f] 마지막 해시만 내보낸다 (내용은 안 나감)
   view [--demo]            브라우저로 보는 화면 (이 컴퓨터 안에서만 열림, --demo는 예시 기록)
+  status [--json]          봉인 상태 한 줄 (데스크톱 앱이 쓴다)
+  install-app [--autostart] [--uninstall]   더블클릭 앱 + 메뉴 막대(맥)·작업 표시줄(윈도우) 봉인 표시 설치
   timeline | search <q> | show <id|#seq>   사람이 보는 조회 (--session all|<id>, --limit n, --since 날짜)
   report [--format md|html] [--out f] [--anchor a]   사고 분석용 보고서
   export --to graph|obsidian|<플러그인.js> --out <경로>   내보내기
@@ -128,15 +130,46 @@ export async function main(argv) {
     }
     case 'view': {
       const { serveViewer } = await import('../view/server.js');
-      let file = opts.file || p.log;
       if (opts.demo) {
         const { makeDemo } = await import('../view/demo.js');
         const d = makeDemo({ tamper: Boolean(opts.tamper), lang: opts.lang === 'en' ? 'en' : 'ko' });
-        file = d.log;
-        process.stdout.write(`예시 기록을 만들었다: ${d.home} (실제 기록과 섞이지 않음)\n`);
-      } else ensureInit(home, { quiet: true });
-      await serveViewer(file, { port: Number(opts.port) || 0, open: !opts.no_open });
-      return new Promise(() => {});
+        process.stdout.write(`예시 기록을 만들었다: ${d.home} (실제 기록과 섞이지 않음, 끝내려면 Ctrl+C)\n`);
+        await serveViewer(d.log, { port: Number(opts.port) || 0, open: !opts.no_open });
+        return new Promise(() => {});
+      }
+      ensureInit(home, { quiet: true });
+      const { viewerStateFile, ensureViewer } = await import('../view/launcher.js');
+      if (opts.serve) {
+        // background server process (started by ensureViewer)
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: false, stateFile: viewerStateFile(home), idleMs: (Number(opts.idle) || 60) * 60000, log: () => {} });
+        return new Promise(() => {});
+      }
+      if (opts.foreground || opts.file) {
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: !opts.no_open });
+        return new Promise(() => {});
+      }
+      const url = await ensureViewer(home, { open: !opts.no_open });
+      process.stdout.write(`SealBook 화면: ${url}\n(이 컴퓨터 안에서만 열린다. 한 시간 동안 안 보면 저절로 꺼진다)\n`);
+      return 0;
+    }
+    case 'install-app': {
+      ensureInit(home, { quiet: true });
+      const { installApp } = await import('../desktop/install.js');
+      process.stdout.write(installApp(home, opts).join('\n') + '\n');
+      return 0;
+    }
+    case 'status': {
+      const { verifyChain } = await import('../core/verify.js');
+      const { runningViewer } = await import('../view/launcher.js');
+      const r = verifyChain(opts.file || p.log);
+      const out = {
+        ok: r.ok, records: r.records, chain: r.chain, last: r.last_ts, head: r.head ? r.head.seq : null,
+        issues: r.issues.slice(0, 5).map((i) => i.message), warnings: r.warnings.length,
+        viewer: await runningViewer(home), home,
+      };
+      if (opts.json) process.stdout.write(JSON.stringify(out) + '\n');
+      else process.stdout.write(`${r.ok ? '봉인 온전함' : '봉인이 깨졌다'} · 기록 ${r.records}개 · 마지막 ${r.last_ts || '-'}\n`);
+      return r.ok ? 0 : 1;
     }
     case 'timeline': case 'search': case 'show': {
       const { humanQuery } = await import('./human.js');
