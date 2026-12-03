@@ -46,7 +46,11 @@ export class StdioClient {
       }
     });
     this.proc.stderr.on('data', (c) => { this.stderr += c; });
-    this.exited = new Promise((r) => this.proc.on('exit', (code, signal) => r({ code, signal })));
+    this.proc.stdin.on('error', () => {});
+    this.exited = new Promise((r) => this.proc.on('exit', (code, signal) => {
+      for (const [k, p] of this.pending) { this.pending.delete(k); p({ raw: null, msg: null, exited: true }); }
+      r({ code, signal });
+    }));
   }
 
   onLine(line) {
@@ -67,7 +71,9 @@ export class StdioClient {
   request(method, params, id) {
     const rid = id !== undefined ? id : this.nextId++;
     return new Promise((resolve, reject) => {
+      if (this.proc.exitCode !== null || this.proc.signalCode !== null) return resolve({ raw: null, msg: null, exited: true });
       const t = setTimeout(() => reject(new Error(`timeout waiting for ${method} (${rid})\n${this.stderr}`)), 15000);
+      t.unref();
       this.pending.set(JSON.stringify(rid), (r) => { clearTimeout(t); resolve(r); });
       this.send({ jsonrpc: '2.0', id: rid, method, ...(params !== undefined ? { params } : {}) });
     });
