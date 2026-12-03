@@ -30,7 +30,10 @@ export function installRuntime(home) {
   return path.join(dest, 'bin', 'sealbook.js');
 }
 
-const q = (s) => (/[\s"'$`\\]/.test(s) ? JSON.stringify(s) : s);
+// Windows: plain "C:\path with space" (cmd.exe style); elsewhere JSON-style quoting is fine for sh
+const q = (s) => (process.platform === 'win32'
+  ? (/[\s"&|<>^()%!,;=]/.test(s) ? '"' + String(s).replace(/"/g, '\\"') + '"' : s)
+  : (/[\s"'$`\\]/.test(s) ? JSON.stringify(s) : s));
 
 /** Prebuilt native forwarder for this platform, if the package ships one (see native/sealbook-hook). */
 export function forwarderPath(root = ROOT) {

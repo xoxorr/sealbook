@@ -22,7 +22,8 @@ export function guardDecision(home, input) {
   const needles = new Set([home, real, msys(home), msys(real), home.replace(os.homedir(), '~'), '~/' + rel, '$home/' + rel, '%userprofile%/' + rel, '$env:userprofile/' + rel, '.sealbook', 'sealbook_home'].map(norm));
   const text = norm(JSON.stringify(ti));
   const cmd = typeof ti.command === 'string' ? ti.command : '';
-  const hit = [...needles].some((n) => n && text.includes(n));
+  // also catch relative use after a `cd` into the log folder: the chain file names are distinctive
+  const hit = [...needles].some((n) => n && text.includes(n)) || /\bchain(-\d{6})?\.jsonl\b|\bsign\.key\b/.test(text);
   // removing the append-only flag is blocked outright (rare and only meaningful for protected files);
   // ACL changes are everyday Windows admin work, so they are blocked only when they point at SealBook's files
   if (/\bchflags\b[^\n]*\bno(u|s)?appnd\b|\bchattr\b[^\n]*\s-[a-z]*a/i.test(cmd)

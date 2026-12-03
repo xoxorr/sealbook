@@ -191,6 +191,7 @@ test('guard on Windows-style paths: backslashes, case, env vars, ACL commands', 
   assert.equal(d('PowerShell', { command: 'Add-Content $env:USERPROFILE\\.sealbook\\log\\chain.jsonl x' }).block, true);
   assert.equal(d('PowerShell', { command: 'icacls C:\\Users\\Kim\\.sealbook\\log\\chain.jsonl /remove:d Kim' }).block, true);
   assert.equal(d('PowerShell', { command: 'icacls C:\\work\\build /grant Kim:F' }).block, false, 'ordinary ACL work is allowed');
+  assert.equal(d('PowerShell', { command: 'icacls chain.jsonl /remove:d Kim' }).block, true, 'relative path after cd');
   assert.equal(d('Bash', { command: 'echo x >> /c/Users/Kim/.sealbook/log/chain.jsonl' }).block, true, 'Git Bash paths');
   assert.equal(d('PowerShell', { command: 'Get-ChildItem C:\\work' }).block, false);
   const custom = guardDecision('D:\\Records\\audit', { tool_name: 'Edit', tool_input: { file_path: 'd:\\records\\audit\\log\\chain.jsonl' } });
