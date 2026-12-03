@@ -148,7 +148,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 84개 (node:test) + 플랫폼별 시험. CI: 맥·윈도우·리눅스 × Node 20·22·24
+npm test          # 시험 84개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```

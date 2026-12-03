@@ -148,7 +148,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 84 tests (node:test) + platform-specific ones; CI: macOS, Windows, Linux × Node 20/22/24
+npm test          # 84 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```
