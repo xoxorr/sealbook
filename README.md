@@ -11,6 +11,7 @@
 - **Local only.** Nothing leaves your machine by default. No telemetry, no cloud.
 - **Tamper-evident.** Edit, delete or reorder a record and `sealbook verify` points at it. Export the last hash (an *anchor*) to a git commit or a trusted timestamp and even a full rewrite is caught.
 - **The agent can't easily touch it.** OS append-only protection (macOS flag, Windows ACL, Linux `chattr`) and a guard hook that blocks edits to the log ("can't"), plus the hash chain ("will be caught").
+- **Remembers past work, cheaply.** Import past Claude Code / Codex sessions, and (opt-in) start new sessions with a ~300-token recap of earlier work in the same folder.
 - **Flags risky actions.** Wiping your home folder, reading `.env` or SSH keys, uploading files, piping downloads into a shell, force-pushing: highlighted in the viewer and announced in the menu bar / tray.
 - **Works with your agent.** One command wires up Claude Code, Codex, Gemini CLI and Cursor (shell commands and file edits via hooks) plus any MCP client (Claude Desktop, VS Code, …).
 - **Private by default.** Personal data and secrets are masked *before* anything is written — first-class Korean formats (resident/foreigner registration numbers with checksum, phone, business numbers, passport, driver's license) plus cards (Luhn), emails, API keys, JWTs, private keys, passwords. Masked values become keyed HMAC tokens: equal values link, originals don't come back.
@@ -99,6 +100,15 @@ sealbook import --apply    # bring them in (masked like everything else)
 
 Agents keep their own transcripts; `sealbook import` reads them so older work shows up in the same timeline, risk view and reports. Imported records are badged **imported** and point to an `import.start` record that pins the source file (path, SHA-256, size, mtime): they are sealed from the moment of import on, but what happened to the transcript before that cannot be proven. Re-running only adds what is new, and nothing that the hooks already recorded live is imported twice. Supported: Claude Code, Codex (formats checked against real files); others will follow once their formats are confirmed.
 
+## Recap for new sessions (opt-in)
+
+```sh
+sealbook recap             # see what a new session would get
+sealbook recap --enable    # turn it on (Claude Code)   ·   sealbook recap --disable
+```
+
+Off by default. When on, every new Claude Code session starts with a short recap of the last few sessions **in the same folder** (what was asked, how many actions, failures, changed files, recent risky actions), kept under a token budget (default 3 sessions, ~300 tokens; `--sessions`, `--max-tokens`, `--all-folders`). It is injected through Claude Code's `SessionStart` hook and labeled as log data, not instructions. Without it, past sessions cost nothing: the agent only sees them when it calls `sealbook_query` itself.
+
 ## Risky-action detection
 
 High risk (red): tampering with the log, irreversible commands (recursive delete of home or root, `git reset --hard`, force push, `DROP TABLE`), reading secrets (`.env`, SSH/cloud keys, certificates), keychain queries, sending data out (uploads, POST, `scp`), piping downloads into a shell, privilege or system changes. Caution (orange): bulk deletes, edits outside the workspace, pushing/publishing, installing packages, direct database writes. Rules run when the log is read, so tuning them (`detect.disable`, `detect.custom`) also applies to old records. Everyday work (`npm test`, `git commit`, cleaning `node_modules`) stays quiet.
@@ -173,7 +183,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 88 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 90 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

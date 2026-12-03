@@ -170,6 +170,18 @@ export async function hook(home, opts = {}) {
     if (!raw.trim()) return 0;
     const input = JSON.parse(raw);
     const cfg = loadConfig(home);
+    let recap = null;
+    if (cfg.recap && cfg.recap.enabled && /^(SessionStart|sessionStart)$/.test(input.hook_event_name || opts.event || '')) {
+      const { buildRecap } = await import('../recap/recap.js');
+      const { logPath } = await import('../core/config.js');
+      const agent = detectAgent(input, opts.agent);
+      const session = `${AGENTS[agent].prefix}-${input.session_id || input.conversation_id || 'unknown'}`;
+      recap = buildRecap(logPath(home), { cwd: cfg.recap.same_folder === false ? null : input.cwd, sessions: cfg.recap.sessions, maxTokens: cfg.recap.max_tokens, excludeSession: session, detect: cfg.detect });
+    }
+    if (recap && (opts.agent || detectAgent(input)) === 'claude-code') {
+      // Claude Code adds SessionStart additionalContext to the new session's context
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: recap } }));
+    }
     if (cfg.daemon && cfg.daemon.socket) {
       const { daemonRequest } = await import('../daemon/client.js');
       await daemonRequest(cfg.daemon.socket, { op: 'hook', input, agent: opts.agent, event: opts.event });

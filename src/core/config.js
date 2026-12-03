@@ -19,6 +19,8 @@ export const DEFAULTS = {
   sign: { enabled: false },
   protect: { auto: false },
   daemon: { socket: null },
+  // opt-in: give a new agent session a short recap of earlier sessions in the same folder (Claude Code SessionStart)
+  recap: { enabled: false, sessions: 3, max_tokens: 300, same_folder: true },
 };
 
 export function resolveHome(home) {

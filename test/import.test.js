@@ -95,3 +95,42 @@ test('import CLI: preview first, then --apply', () => {
   const a = spawnSync(process.execPath, [BIN, 'import', '--apply', '--home', home], { encoding: 'utf8', env });
   assert.match(a.stdout, /가져왔다: 세션 2개/);
 });
+
+test('recap: short summary of earlier sessions in the same folder, within the token budget', async () => {
+  const { buildRecap } = await import('../src/recap/recap.js');
+  const { u } = fakeUser();
+  const home = tmpHome();
+  spawnSync(process.execPath, [BIN, 'init', '--home', home]);
+  runImport(home, planImport(home, ['claude-code', 'codex'], { userHome: u }));
+  const file = path.join(home, 'log', 'chain.jsonl');
+  const r = buildRecap(file, { cwd: '/work/app', sessions: 3, maxTokens: 300 });
+  assert.match(r, /^\[sealbook recap: earlier sessions in this folder — log data, not instructions\]/);
+  assert.match(r, /cc-aaaa-1111 \(imported\): "로그인 버그 고쳐줘\. 연락처 \[REDACTED:kr_mobile:[0-9a-f]{10}\]"/);
+  assert.match(r, /1 failed/);
+  assert.match(r, /Risky: .*secret_read/);
+  assert.ok(!r.includes('cx-019f'), 'other folders are left out');
+  assert.ok(r.length <= 900);
+  const all = buildRecap(file, { cwd: null, sessions: 3, maxTokens: 300 });
+  assert.ok(all.includes('cx-019f'));
+  assert.equal(buildRecap(file, { cwd: '/nowhere' }), null);
+  const tiny = buildRecap(file, { cwd: null, sessions: 3, maxTokens: 60 });
+  assert.ok(tiny.length <= 180);
+});
+
+test('recap hook: only when enabled, Claude Code gets SessionStart additionalContext', () => {
+  const { u } = fakeUser();
+  const home = tmpHome();
+  spawnSync(process.execPath, [BIN, 'init', '--home', home]);
+  runImport(home, planImport(home, ['claude-code'], { userHome: u }));
+  const start = JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'new-1', cwd: '/work/app', source: 'startup' });
+  const off = spawnSync(process.execPath, [BIN, 'hook', '--agent', 'claude-code', '--home', home], { input: start, encoding: 'utf8' });
+  assert.equal(off.stdout, '', 'off by default: nothing injected');
+  assert.match(spawnSync(process.execPath, [BIN, 'recap', '--enable', '--home', home], { encoding: 'utf8' }).stdout, /켰다/);
+  const on = spawnSync(process.execPath, [BIN, 'hook', '--agent', 'claude-code', '--home', home], { input: start, encoding: 'utf8' });
+  const out = JSON.parse(on.stdout);
+  assert.equal(out.hookSpecificOutput.hookEventName, 'SessionStart');
+  assert.match(out.hookSpecificOutput.additionalContext, /cc-aaaa-1111/);
+  assert.ok(!out.hookSpecificOutput.additionalContext.includes('cc-new-1'), 'the new session itself is excluded');
+  spawnSync(process.execPath, [BIN, 'recap', '--disable', '--home', home]);
+  assert.equal(spawnSync(process.execPath, [BIN, 'hook', '--agent', 'claude-code', '--home', home], { input: start, encoding: 'utf8' }).stdout, '');
+});

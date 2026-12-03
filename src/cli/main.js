@@ -20,6 +20,7 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   view [--demo]            브라우저로 보는 화면 (이 컴퓨터 안에서만 열림, --demo는 예시 기록)
   status [--json]          봉인 상태 한 줄 (데스크톱 앱이 쓴다)
   import [에이전트...] [--apply] [--since 날짜]   에이전트가 남긴 지난 세션 가져오기 (Claude Code·Codex)
+  recap [--enable|--disable] [--sessions N] [--max-tokens N]   새 세션에 지난 세션 요약 넣기 (기본 꺼짐)
   setup <에이전트|--all> [--apply] [--wrap]   Claude Code·Codex·Gemini CLI·Cursor·Claude Desktop·VS Code 연결
   daemon [--socket 경로]   별도 계정 기록기 (강한 모드)
   keygen                   기록 서명 키 만들기 (Ed25519)
@@ -214,6 +215,27 @@ export async function main(argv) {
       }
       if (!opts.apply) process.stdout.write('\n(미리보기다. 실제로 바꾸려면 --apply. 바꾸는 파일은 .bak-sealbook-<시각> 사본이 남는다)\n');
       else process.stdout.write('\n에이전트를 다시 시작하면 적용된다.\n');
+      return 0;
+    }
+    case 'recap': {
+      ensureInit(home, { quiet: true });
+      if (opts.enable || opts.disable) {
+        const c = JSON.parse(fs.readFileSync(p.config, 'utf8'));
+        c.recap = { ...DEFAULTS.recap, ...(c.recap || {}), enabled: Boolean(opts.enable) };
+        if (opts.sessions) c.recap.sessions = Number(opts.sessions);
+        if (opts.max_tokens) c.recap.max_tokens = Number(opts.max_tokens);
+        if (opts.all_folders) c.recap.same_folder = false;
+        fs.writeFileSync(p.config, JSON.stringify(c, null, 2) + '\n');
+        process.stdout.write(opts.enable
+          ? `세션 요약 주입을 켰다: 새 Claude Code 세션이 시작될 때 같은 폴더의 지난 세션 ${c.recap.sessions}개를 약 ${c.recap.max_tokens}토큰 안으로 요약해 넣는다.\n(Claude Code 훅이 연결돼 있어야 한다: sealbook setup claude-code --apply)\n`
+          : '세션 요약 주입을 껐다.\n');
+        return 0;
+      }
+      const { buildRecap } = await import('../recap/recap.js');
+      const cfg = loadConfig(home, opts.config);
+      const text = buildRecap(p.log, { cwd: opts.all_folders ? null : path.resolve(opts.cwd || process.cwd()), sessions: Number(opts.sessions) || cfg.recap.sessions, maxTokens: Number(opts.max_tokens) || cfg.recap.max_tokens, detect: cfg.detect });
+      process.stdout.write((text || '(이 폴더의 지난 세션 기록이 없다. --all-folders로 전체를 볼 수 있다)') + '\n');
+      if (text) process.stdout.write(`\n(${text.length}자, 약 ${Math.ceil(text.length / 3)}토큰 이하 · 상태: ${cfg.recap.enabled ? '켜짐' : '꺼짐 — 켜려면 sealbook recap --enable'})\n`);
       return 0;
     }
     case 'import': {

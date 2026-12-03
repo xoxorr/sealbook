@@ -51,7 +51,10 @@ function commands(home, script, opts = {}) {
     const { defaultSocket } = opts;
     const sock = q(defaultSocket(home));
     return {
-      hook: (agent, event) => `${q(fwd)} --socket ${sock} --agent ${agent}${event ? ' --event ' + event : ''} -- ${base} hook --agent ${agent}${event ? ' --event ' + event : ''} --start-daemon${h}`,
+      hook: (agent, event) => (event === 'SessionStart'
+        // once per session and may need to print a recap: the plain Node hook is fine here
+        ? `${base} hook --agent ${agent}${event ? ' --event ' + event : ''}${h}`
+        : `${q(fwd)} --socket ${sock} --agent ${agent}${event ? ' --event ' + event : ''} -- ${base} hook --agent ${agent}${event ? ' --event ' + event : ''} --start-daemon${h}`),
       guard: `${q(fwd)} --socket ${sock} --guard -- ${base} guard${h}`,
       mcp: { command: process.execPath, args: [script, 'serve', ...(h ? ['--home', home] : [])] },
       native: true,
