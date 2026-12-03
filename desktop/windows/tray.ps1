@@ -88,7 +88,10 @@ $quit.add_Click({ $tray.Visible = $false; [System.Windows.Forms.Application]::Ex
 $tray.ContextMenuStrip = $menu
 $tray.add_DoubleClick({ Open-Viewer })
 
+$risk = $menu.Items.Add(''); $risk.Visible = $false; $risk.add_Click({ Open-Viewer })
+$menu.Items.Remove($risk); $menu.Items.Insert(2, $risk)
 $script:lastOK = $null
+$script:lastHigh = $null
 function Update-Status {
   try { $j = (Invoke-SB @('status', '--json')) | ConvertFrom-Json } catch { $j = $null }
   if ($null -eq $j) {
@@ -109,6 +112,13 @@ function Update-Status {
   $tray.Text = $tip.Substring(0, [Math]::Min(63, $tip.Length))
   if ($j.last) { $last.Text = (L '마지막 기록: ' 'Last record: ') + ([DateTime]::Parse($j.last).ToLocalTime().ToString('g')); $last.Visible = $true }
   $script:lastOK = [bool]$j.ok
+  $hi = [int]$j.alerts_high; $md = [int]$j.alerts_medium
+  if ($hi + $md -gt 0) { $risk.Text = (L "⚠ 위험 행동 $hi건 · 주의 $md건" "⚠ $hi risky · $md caution"); $risk.Visible = $true }
+  if ($null -ne $script:lastHigh -and $hi -gt $script:lastHigh -and $j.last_alert) {
+    $lab = if ($ko) { $j.last_alert.ko } else { $j.last_alert.en }
+    $tray.ShowBalloonTip(10000, (L 'SealBook: 위험 행동 감지' 'SealBook: risky action'), ($lab + ' - ' + $j.last_alert.preview), [System.Windows.Forms.ToolTipIcon]::Warning)
+  }
+  $script:lastHigh = $hi
 }
 
 $timer = New-Object System.Windows.Forms.Timer

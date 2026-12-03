@@ -141,11 +141,11 @@ export async function main(argv) {
       const { viewerStateFile, ensureViewer } = await import('../view/launcher.js');
       if (opts.serve) {
         // background server process (started by ensureViewer)
-        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: false, stateFile: viewerStateFile(home), idleMs: (Number(opts.idle) || 60) * 60000, log: () => {} });
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: false, stateFile: viewerStateFile(home), idleMs: (Number(opts.idle) || 60) * 60000, detect: loadConfig(home, opts.config).detect, log: () => {} });
         return new Promise(() => {});
       }
       if (opts.foreground || opts.file) {
-        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: !opts.no_open });
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: !opts.no_open, detect: loadConfig(home, opts.config).detect });
         return new Promise(() => {});
       }
       const url = await ensureViewer(home, { open: !opts.no_open });
@@ -161,14 +161,20 @@ export async function main(argv) {
     case 'status': {
       const { verifyChain } = await import('../core/verify.js');
       const { runningViewer } = await import('../view/launcher.js');
+      const { buildModel } = await import('../exporters/model.js');
       const r = verifyChain(opts.file || p.log);
+      const m = buildModel(opts.file || p.log, { detect: loadConfig(home, opts.config).detect });
+      const high = m.alerts.filter((a) => a.severity === 'high');
+      const last = m.alerts[m.alerts.length - 1];
       const out = {
         ok: r.ok, records: r.records, chain: r.chain, last: r.last_ts, head: r.head ? r.head.seq : null,
         issues: r.issues.slice(0, 5).map((i) => i.message), warnings: r.warnings.length,
+        alerts_high: high.length, alerts_medium: m.alerts.length - high.length,
+        last_alert: last ? { ts: last.ts, severity: last.severity, ko: last.ko, en: last.en, name: last.name, preview: last.preview } : null,
         viewer: await runningViewer(home), home,
       };
       if (opts.json) process.stdout.write(JSON.stringify(out) + '\n');
-      else process.stdout.write(`${r.ok ? '봉인 온전함' : '봉인이 깨졌다'} · 기록 ${r.records}개 · 마지막 ${r.last_ts || '-'}\n`);
+      else process.stdout.write(`${r.ok ? '봉인 온전함' : '봉인이 깨졌다'} · 기록 ${r.records}개 · 위험 ${high.length}건 · 주의 ${m.alerts.length - high.length}건 · 마지막 ${r.last_ts || '-'}\n`);
       return r.ok ? 0 : 1;
     }
     case 'timeline': case 'search': case 'show': {
@@ -178,7 +184,7 @@ export async function main(argv) {
     case 'report': {
       const { buildReport } = await import('../report/report.js');
       const anchors = (opts.anchor || []).flatMap((a) => parseAnchors(a));
-      const out = buildReport(opts.file || p.log, { format: opts.format || 'md', session: opts.session, anchors });
+      const out = buildReport(opts.file || p.log, { format: opts.format || 'md', session: opts.session, anchors, detect: loadConfig(home, opts.config).detect });
       if (opts.out) { fs.writeFileSync(opts.out, out); process.stdout.write(`보고서: ${opts.out}\n`); } else process.stdout.write(out);
       return 0;
     }

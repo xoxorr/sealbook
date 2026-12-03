@@ -14,6 +14,7 @@ export const DEFAULTS = {
   payload: { max_inline_bytes: 16384, head_bytes: 1024, store_blobs: false, blob_retention_days: 30 },
   redact: { enabled: true, rules: {}, custom: [], allow: ['git@github.com', 'git@gitlab.com', 'noreply@github.com'], secret_keys: true },
   notary: { type: 'none' },
+  detect: { enabled: true, disable: [], custom: [] },
 };
 
 export function resolveHome(home) {

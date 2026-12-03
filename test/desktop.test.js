@@ -18,6 +18,7 @@ test('status --json reports the seal for desktop apps', () => {
   assert.equal(st.ok, true);
   assert.equal(st.records, 1);
   assert.equal(st.viewer, null);
+  assert.equal(st.alerts_high, 0);
 });
 
 test('sealbook view starts one background viewer and reuses it', () => {
@@ -68,4 +69,14 @@ test('macOS app bundle builds (darwin only)', { skip: process.platform !== 'darw
   const u = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest, '--uninstall'], { encoding: 'utf8' });
   assert.equal(u.status, 0);
   assert.ok(!fs.existsSync(dest));
+});
+
+test('report lists risky actions', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { makeDemo } from ${JSON.stringify(new URL('../src/view/demo.js', import.meta.url).href)};
+    import { buildReport } from ${JSON.stringify(new URL('../src/report/report.js', import.meta.url).href)};
+    const d = makeDemo(); process.stdout.write(buildReport(d.log, {}));`], { encoding: 'utf8' });
+  assert.match(r.stdout, /## 4\. 위험 행동 감지/);
+  assert.match(r.stdout, /외부로 데이터 전송/);
+  assert.match(r.stdout, /비밀 파일 접근/);
 });

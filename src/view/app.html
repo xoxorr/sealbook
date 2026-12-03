@@ -51,6 +51,15 @@ h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
 .card:hover{border-color:#CDBF9E;box-shadow:0 2px 10px #13261F14}
 .card::before{content:"";position:absolute;left:-25px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--green2)}
+.al{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px}
+.al.high{background:#A8281E;color:#fff}.al.medium{background:#FCE8C8;color:#8A4B0F}
+.card.risk-high{border-left:5px solid #A8281E}.card.risk-med{border-left:5px solid #D08A2E}
+.step.risk-high{box-shadow:inset 0 0 0 2px #A8281E}.step.risk-med{box-shadow:inset 0 0 0 2px #D08A2E}
+.stat.alert .n{color:#A8281E}
+.alist{display:flex;flex-direction:column;gap:6px}
+.aitem{display:block;width:100%;text-align:left;background:var(--card);border:1px solid #EBC3BD;border-left:4px solid #A8281E;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.aitem.medium{border-color:#F0D9B5;border-left-color:#D08A2E}
+.aitem .p{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card.tamper,.step.tamper{border:2px solid #A8281E;background:#FFF5F3}
 .card.err::before{border-color:var(--red);background:#FBEDEA}
 .card.none::before{border-color:var(--amber);background:#FCF3E0}
@@ -121,7 +130,7 @@ const T = {
     detail:'상세',linked:'연결된 기록',body:'내용',redNote:'🔒 표시는 쓰기 전에 가린 값입니다. 원문은 복원되지 않으며, 같은 값은 같은 표시로 이어집니다.',
     reload:'새로고침',tooMany:'호출이 많아 이 세션만 표시합니다.',lg:{session:'세션',prompt:'사용자 요청',ok:'성공한 행동',err:'실패',none:'결과 없음',resource:'파일·주소',server:'도구 서버'},
     k:{seq:'번호',ts:'시각',type:'종류',src:'입력원',session:'세션',server:'서버',tool:'도구',method:'메서드',status:'결과',dur_ms:'걸린 시간(ms)',hash:'해시',prev:'앞 해시',resources:'건드린 대상',redactions:'가림'},
-    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록'},
+    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지'},
   en: {intact:'Seal intact',intactSub:'All {n} records link from first to last. Nothing was edited or removed.',broken:'Seal broken',brokenSub:'Someone edited or removed records. See where below.',
     records:'Records',sessions:'Sessions',calls:'Agent actions',hidden:'Masked values',redacted:'Masked personal data & secrets',noneRed:'Nothing masked',sess:'Sessions',
     timeline:'Timeline',network:'Network',flow:'Flow',all:'All',fail:'Failed',writes:'File changes',noResult:'No result / blocked',withRed:'Has personal data',
@@ -130,7 +139,7 @@ const T = {
     detail:'Detail',linked:'Linked records',body:'Content',redNote:'🔒 marks values masked before writing. Originals cannot be recovered; equal values share the same mark.',
     reload:'Reload',tooMany:'Many calls: showing this session only.',lg:{session:'Session',prompt:'User request',ok:'Action ok',err:'Failed',none:'No result',resource:'File / URL',server:'Tool server'},
     k:{seq:'#',ts:'Time',type:'Type',src:'Source',session:'Session',server:'Server',tool:'Tool',method:'Method',status:'Status',dur_ms:'Duration (ms)',hash:'Hash',prev:'Prev hash',resources:'Touched',redactions:'Masked'},
-    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered'}
+    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions'}
 };
 const qlang = new URLSearchParams(location.search).get('lang');
 let lang = qlang === 'en' || qlang === 'ko' ? qlang : (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
@@ -196,7 +205,12 @@ function renderSide() {
   if (!ok) side.append(h('ul', { class: 'issues' }, s.verify.issues.map((i) => h('li', {}, (i.line ? (lang === 'ko' ? `${i.line}${t('line')}: ` : `${t('line')} ${i.line}: `) : '') + issueText(i)))));
   const hidden = s.redactions.reduce((a, r) => a + r.n, 0);
   side.append(h('div', { class: 'stats' },
-    [[s.records, t('records')], [s.sessions.length, t('sessions')], [s.totals.calls, t('calls')], [hidden, t('hidden')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l)))));
+    [[s.records, t('records')], [s.totals.calls, t('calls')], [s.alerts.high + s.alerts.medium, t('risky'), s.alerts.high ? 'alert' : ''], [hidden, t('hidden')]].map(([n, l, x]) => h('div', { class: 'stat ' + (x || '') }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l)))));
+  side.append(h('h3', {}, t('alertsTitle')));
+  if (!s.alerts.recent.length) side.append(h('span', { class: 'note' }, t('noDanger')));
+  else side.append(h('div', { class: 'red-list', style: 'margin-bottom:8px' }, s.alerts.byRule.map((r) => h('span', { class: 'al ' + r.severity }, (lang === 'ko' ? r.ko : r.en) + ' ' + r.n))),
+    h('div', { class: 'alist' }, s.alerts.recent.map((a) => h('button', { class: 'aitem ' + a.severity, onclick: () => { if (S.session !== a.session) pick(a.session); openDetail(a.call, a.name); } },
+      h('div', {}, h('b', {}, (a.severity === 'high' ? '⚠ ' : '△ ') + (lang === 'ko' ? a.ko : a.en)), ' · ' + time(a.ts)), h('div', { class: 'p' }, a.name + ' ' + (a.preview || ''))))));
   side.append(h('h3', {}, t('redacted')), h('div', { class: 'red-list' }, s.redactions.length ? s.redactions.map((r) => h('span', { class: 'chip lock', title: r.rule }, '🔒 ' + ruleLabel(r.rule) + ' ' + r.n)) : h('span', { class: 'note' }, t('noneRed'))));
   side.append(h('h3', {}, t('sess')));
   for (const x of s.sessions) {
@@ -204,7 +218,8 @@ function renderSide() {
       h('div', { class: 't' }, x.client || x.id), h('div', { class: 'd' }, date(x.start) + ' · ' + x.id),
       h('div', { class: 'b' }, h('span', { class: 'chip' }, '⚡ ' + x.calls), x.prompts ? h('span', { class: 'chip' }, '💬 ' + x.prompts) : null,
         x.failures ? h('span', { class: 'chip', style: 'color:#A8281E' }, '✗ ' + x.failures) : null, x.unanswered ? h('span', { class: 'chip', style: 'color:#8A5A12' }, '⏸ ' + x.unanswered) : null,
-        x.redactions ? h('span', { class: 'chip lock' }, '🔒 ' + x.redactions) : null)));
+        x.redactions ? h('span', { class: 'chip lock' }, '🔒 ' + x.redactions) : null,
+        x.high ? h('span', { class: 'al high' }, '⚠ ' + x.high) : null, x.medium ? h('span', { class: 'al medium' }, '△ ' + x.medium) : null)));
   }
   document.getElementById('meta').textContent = (s.chain || '') + (s.last ? ' · ' + date(s.last) : '');
 }
@@ -215,7 +230,7 @@ function renderToolbar() {
   for (const k of ['timeline', 'network', 'flow']) bar.append(h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; render(); } }, t(k)));
   if (S.tab !== 'network') {
     bar.append(h('span', { class: 'sep' }));
-    for (const k of ['all', 'fail', 'writes', 'noResult', 'withRed']) bar.append(h('button', { class: 'flt' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; render(); } }, t(k)));
+    for (const k of ['all', 'danger', 'fail', 'writes', 'noResult', 'withRed']) bar.append(h('button', { class: 'flt' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; render(); } }, t(k)));
   }
 }
 
@@ -225,6 +240,7 @@ function passes(c) {
     case 'writes': return c.resources.some((r) => r.op === 'write') || /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(c.name);
     case 'noResult': return cls(c) === 'none';
     case 'withRed': return redN(c.redactions) > 0;
+    case 'danger': return (c.alerts || []).length > 0;
     default: return true;
   }
 }
@@ -237,8 +253,10 @@ function callCard(c, compact) {
     c.server && c.server !== 'claude-code' ? h('span', { class: 'chip srv' }, c.server) : null, statusChip(c),
     rn ? h('span', { class: 'chip lock' }, '🔒 ' + rn) : null,
     bad(c) ? h('span', { class: 'st err', style: 'background:#A8281E;color:#fff' }, t('tampered')) : null,
+    (c.alerts || []).map((a) => h('span', { class: 'al ' + a.severity, title: a.id }, (a.severity === 'high' ? '⚠ ' : '△ ') + (lang === 'ko' ? a.ko : a.en))),
     compact ? null : h('span', { class: 'time' }, (c.dur_ms != null ? Math.round(c.dur_ms) + t('ms') + ' · ' : '') + time(c.ts) + ' · #' + c.seq));
-  const el = h('div', { class: (compact ? 'step ' : 'card ') + cls(c) + (bad(c) ? ' tamper' : ''), onclick: () => openDetail(c.id, c.name) }, head,
+  const sev = (c.alerts || []).some((a) => a.severity === 'high') ? ' risk-high' : (c.alerts || []).length ? ' risk-med' : '';
+  const el = h('div', { class: (compact ? 'step ' : 'card ') + cls(c) + (bad(c) ? ' tamper' : '') + sev, onclick: () => openDetail(c.id, c.name) }, head,
     c.preview ? h('div', { class: 'pv', title: c.preview }, rich(c.preview)) : null, res.length ? h('div', { class: 'res' }, res) : null);
   return el;
 }

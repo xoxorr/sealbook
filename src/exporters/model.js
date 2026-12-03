@@ -1,4 +1,5 @@
 import { iterRecords } from '../core/reader.js';
+import { compileDetect, actionFacts, detect } from '../detect/rules.js';
 
 const CALL_METHODS = new Set(['tools/call', 'resources/read', 'prompts/get', 'sampling/createMessage', 'elicitation/create', 'roots/list']);
 
@@ -6,7 +7,9 @@ const CALL_METHODS = new Set(['tools/call', 'resources/read', 'prompts/get', 'sa
  * Build a causal model (sessions, calls, prompts, resources, links) from a chain file.
  * Everything a graph / pipeline / mind-map view needs comes from these fields.
  */
-export function buildModel(file, { session } = {}) {
+export function buildModel(file, { session, detect: detectCfg } = {}) {
+  const rules = compileDetect(detectCfg || {});
+  const alerts = [];
   const sessions = new Map();
   const calls = new Map();
   const prompts = new Map();
@@ -14,7 +17,7 @@ export function buildModel(file, { session } = {}) {
   const redactions = {};
   let chain = null; let count = 0; let first = null; let last = null;
   const sess = (id) => {
-    if (!sessions.has(id)) sessions.set(id, { id, start: null, end: null, client: null, src: null, calls: [], prompts: [] });
+    if (!sessions.has(id)) sessions.set(id, { id, start: null, end: null, client: null, src: null, cwd: null, calls: [], prompts: [] });
     return sessions.get(id);
   };
   for (const r of iterRecords(file)) {
@@ -29,6 +32,7 @@ export function buildModel(file, { session } = {}) {
     s.end = r.ts;
     s.src = s.src || r.src;
     if (r.type === 'session.client' && r.body) s.client = r.body.client;
+    if (!s.cwd && r.body && typeof r.body.cwd === 'string' && (r.type === 'session.start' || r.type === 'hook.prompt' || r.type === 'hook.pre')) s.cwd = r.body.cwd;
     if (r.type === 'hook.prompt') {
       const p = { id: r.id, seq: r.seq, ts: r.ts, session: r.session, text: r.body && r.body.prompt, calls: [] };
       prompts.set(r.id, p); s.prompts.push(p);
@@ -42,6 +46,8 @@ export function buildModel(file, { session } = {}) {
         resources: r.resources || [], links: r.links || {},
         redactions: { ...(r.redactions || {}) }, preview: preview(r), result: null,
       };
+      c.alerts = detect(rules, actionFacts(r, s.cwd));
+      for (const a of c.alerts) alerts.push({ ...a, call: c.id, seq: c.seq, session: c.session, ts: c.ts, name: c.name, preview: c.preview });
       calls.set(r.id, c); s.calls.push(c);
       if (c.links.prompt && prompts.has(c.links.prompt)) prompts.get(c.links.prompt).calls.push(c.id);
       for (const res of c.resources) touch(resources, res, c);
@@ -57,7 +63,7 @@ export function buildModel(file, { session } = {}) {
       for (const res of r.resources || []) { c.resources.push(res); touch(resources, res, c); }
     }
   }
-  return { chain, count, first, last, sessions, calls, prompts, resources, redactions };
+  return { chain, count, first, last, sessions, calls, prompts, resources, redactions, alerts };
 }
 
 /** One-line description of what a call asked for (already redacted). */

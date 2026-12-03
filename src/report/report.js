@@ -9,9 +9,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 /** Forensic report: summary, integrity result, redaction statistics, timeline, failures, resources. */
-export function reportData(file, { session, anchors = [] } = {}) {
+export function reportData(file, { session, anchors = [], detect } = {}) {
   const v = verifyChain(file, { anchors });
-  const m = buildModel(file, { session });
+  const m = buildModel(file, { session, detect });
   const calls = [...m.calls.values()];
   return {
     file, generated: new Date().toISOString(), verify: v, model: m, calls,
@@ -55,7 +55,13 @@ function toMarkdown(d) {
   L.push('', '## 3. 개인정보·비밀값 가림 통계', '');
   if (red.length) L.push('| 종류 | 규칙 | 건수 |', '|---|---|---|', ...red.map(([a, b, c]) => `| ${a} | \`${b}\` | ${c} |`));
   else L.push('가린 값이 없다.');
-  L.push('', '## 4. 타임라인', '');
+  L.push('', '## 4. 위험 행동 감지', '');
+  if (!d.model.alerts.length) L.push('위험해 보이는 행동이 없다.');
+  else {
+    L.push('| # | 시각 | 수준 | 종류 | 행동 |', '|---|---|---|---|---|');
+    for (const a of d.model.alerts) L.push(`| ${a.seq} | ${t(a.ts)} | ${a.severity === 'high' ? '위험' : '주의'} | ${a.ko} | ${cell(a.name + ' ' + (a.preview || '')).slice(0, 120)} |`);
+  }
+  L.push('', '## 5. 타임라인', '');
   for (const s of d.model.sessions.values()) {
     if (!s.calls.length && !s.prompts.length) continue;
     L.push(`### 세션 ${s.id}`, '', `${t(s.start)} ~ ${t(s.end)}${s.client ? ` · 클라이언트 ${s.client.name} ${s.client.version || ''}` : ''}`, '');
@@ -68,11 +74,11 @@ function toMarkdown(d) {
     }
     L.push('');
   }
-  L.push('## 5. 실패·결과 없는 호출', '');
+  L.push('## 6. 실패·결과 없는 호출', '');
   const bad = [...d.failures, ...d.unanswered];
   if (!bad.length) L.push('없다.');
   for (const c of bad) L.push(`- #${c.seq} ${t(c.ts)} \`${c.server ? c.server + '/' : ''}${c.name}\` — ${c.status || '결과 없음 (응답 전 종료 또는 기록 누락 가능)'} (id ${c.id})`);
-  L.push('', '## 6. 건드린 리소스', '');
+  L.push('', '## 7. 건드린 리소스', '');
   const res = [...d.model.resources.values()].sort((a, b) => b.uses.length - a.uses.length);
   if (!res.length) L.push('없다.');
   for (const r of res.slice(0, 200)) L.push(`- \`${r.ref}\` (${r.kind}) — ${r.uses.length}회: ${[...new Set(r.uses.map((u) => u.op))].join(', ')}`);
@@ -95,8 +101,9 @@ ${integrity.head ? `<p>마지막 기록 #${integrity.head.seq} <code>${esc(integ
 ${integrity.anchors.length ? '<ul>' + integrity.anchors.map((a) => `<li>앵커 #${a.seq}: ${a.ok ? '일치' : '불일치'}</li>`).join('') + '</ul>' : '<p class="note">앵커 없이 검증했다. 파일 전체 재작성은 앵커와 비교해야 드러난다.</p>'}
 ${integrity.lines.length ? '<ul>' + integrity.lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>' : ''}
 <h2>3. 개인정보·비밀값 가림 통계</h2>${red.length ? `<table><tr><th>종류</th><th>규칙</th><th>건수</th></tr>${red.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td><code>${esc(b)}</code></td><td>${c}</td></tr>`).join('')}</table>` : '<p>가린 값이 없다.</p>'}
-<h2>4. 타임라인</h2><table><tr><th>#</th><th>시각</th><th>세션</th><th>출처</th><th>서버/도구</th><th>결과</th><th>ms</th><th>리소스</th></tr>${rows}</table>
-<h2>5. 건드린 리소스</h2><ul>${[...d.model.resources.values()].slice(0, 200).map((r) => `<li><code>${esc(r.ref)}</code> (${esc(r.kind)}) ${r.uses.length}회</li>`).join('')}</ul>
+<h2>4. 위험 행동 감지</h2>${d.model.alerts.length ? `<table><tr><th>#</th><th>시각</th><th>수준</th><th>종류</th><th>행동</th></tr>${d.model.alerts.map((a) => `<tr class="bad"><td>${a.seq}</td><td>${esc(t(a.ts))}</td><td>${a.severity === 'high' ? '위험' : '주의'}</td><td>${esc(a.ko)}</td><td>${esc((a.name + ' ' + (a.preview || '')).slice(0, 160))}</td></tr>`).join('')}</table>` : '<p>위험해 보이는 행동이 없다.</p>'}
+<h2>5. 타임라인</h2><table><tr><th>#</th><th>시각</th><th>세션</th><th>출처</th><th>서버/도구</th><th>결과</th><th>ms</th><th>리소스</th></tr>${rows}</table>
+<h2>6. 건드린 리소스</h2><ul>${[...d.model.resources.values()].slice(0, 200).map((r) => `<li><code>${esc(r.ref)}</code> (${esc(r.kind)}) ${r.uses.length}회</li>`).join('')}</ul>
 <p class="note">sealbook으로 생성 · ${esc(d.generated)}</p></html>
 `;
 }

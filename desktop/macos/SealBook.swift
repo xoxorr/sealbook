@@ -12,18 +12,29 @@ struct LaunchConfig: Decodable {
     let home: String?
 }
 
+struct Alert: Decodable {
+    let ko: String
+    let en: String
+    let name: String?
+    let preview: String?
+}
+
 struct Status: Decodable {
     let ok: Bool
     let records: Int
     let last: String?
     let issues: [String]
     let viewer: String?
+    let alerts_high: Int?
+    let alerts_medium: Int?
+    let last_alert: Alert?
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
     private var config: LaunchConfig?
     private var lastOK: Bool?
+    private var lastHigh: Int?
     private var current: Status?
     private var timer: Timer?
     private let ko = (Locale.preferredLanguages.first ?? "").hasPrefix("ko")
@@ -85,6 +96,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let st = st {
                 if self.lastOK == true && !st.ok { self.notifyBroken(st) }
                 self.lastOK = st.ok
+                let high = st.alerts_high ?? 0
+                if let prev = self.lastHigh, high > prev { self.notifyRisk(st) }
+                self.lastHigh = high
             }
             self.rebuildMenu()
         }
@@ -104,6 +118,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "sealbook-broken", content: c, trigger: nil))
     }
 
+    private func notifyRisk(_ st: Status) {
+        let c = UNMutableNotificationContent()
+        c.title = L("SealBook: 위험 행동 감지", "SealBook: risky action")
+        if let a = st.last_alert {
+            c.subtitle = ko ? a.ko : a.en
+            c.body = String(((a.name ?? "") + " " + (a.preview ?? "")).prefix(180))
+        }
+        c.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "sealbook-risk-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
+    }
+
     private func rebuildMenu() {
         let m = NSMenu()
         let head: String
@@ -121,6 +146,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let st = current, !st.ok, let first = st.issues.first {
             let i = NSMenuItem(title: "   " + String(first.prefix(70)), action: nil, keyEquivalent: "")
             i.isEnabled = false
+            m.addItem(i)
+        }
+        if let st = current, (st.alerts_high ?? 0) + (st.alerts_medium ?? 0) > 0 {
+            let i = NSMenuItem(title: L("⚠ 위험 행동 \(st.alerts_high ?? 0)건 · 주의 \(st.alerts_medium ?? 0)건", "⚠ \(st.alerts_high ?? 0) risky · \(st.alerts_medium ?? 0) caution"), action: #selector(openViewer), keyEquivalent: "")
+            i.target = self
             m.addItem(i)
         }
         if let last = current?.last, let d = ISO8601DateFormatter.withFraction.date(from: last) {
