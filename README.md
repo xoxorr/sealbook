@@ -12,7 +12,10 @@
 - **Private by default.** Personal data and secrets are masked *before* anything is written, with first-class Korean formats (resident/foreigner registration numbers with checksum, phone numbers, business numbers, passport, driver's license) plus cards (Luhn), emails, API keys, JWTs, private keys, passwords. Masked values become keyed HMAC tokens: equal values link, originals don't come back.
 - **Invisible in the hot path.** Results are forwarded byte-for-byte. Measured added latency: **0.009 ms median, 0.09 ms p99** per call (Apple M2). Recording happens in a worker thread.
 - **Cheap in tokens.** One optional read-only tool (`sealbook_query`): **+14 tokens** in Claude Code with tool search, +233 tokens with full definitions. Results are short and paged.
-- **Zero runtime dependencies.** Node ≥ 20 built-ins only.
+- **Flags risky actions.** Wiping your home folder, reading `.env` or SSH keys, uploading files, piping downloads into a shell, force-pushing: highlighted in the viewer and announced in the menu bar.
+- **Works with your agent.** `sealbook setup --all` wires up Claude Code, Codex, Gemini CLI and Cursor (shell commands and file edits via hooks) plus any MCP client (Claude Desktop, VS Code, …).
+- **Forensic grade when you need it.** Ed25519-signed records, RFC 3161 trusted timestamps for anchors, segmented chains, and a separate-account recorder so the agent can't touch the keys.
+- **Zero runtime dependencies.** Node ≥ 20 built-ins only (plus an optional tiny Rust hook forwarder for speed).
 
 ## See what your agent did
 
@@ -38,6 +41,33 @@ sealbook view --demo   # look around with sample data first
 | <img src="assets/view-network-en.png" width="280"> | <img src="assets/view-flow-en.png" width="280"> | <img src="assets/view-broken-en.png" width="280"> |
 
 > Status: v0.1, not published yet. Commands below use `npx -y sealbook`; until it is on npm, use `node /path/to/sealbook/bin/sealbook.js` instead.
+
+## Connect your agents in one command
+
+```sh
+sealbook setup --all            # preview what would change
+sealbook setup --all --apply    # do it (each changed file keeps a .bak-sealbook-<time> copy)
+sealbook setup cursor --wrap --apply   # also move Cursor's MCP servers behind SealBook
+sealbook setup --all --remove --apply  # undo
+```
+
+| Agent | Shell & file edits (hooks) | MCP |
+|---|---|---|
+| Claude Code | ✓ | ✓ |
+| Codex | ✓ | ✓ |
+| Gemini CLI | ✓ | ✓ |
+| Cursor | ✓ (experimental) | ✓ |
+| Claude Desktop, VS Code, other MCP clients | – | ✓ |
+
+## Forensic options
+
+```sh
+sealbook keygen                                  # sign every record (Ed25519); note the public key elsewhere
+sealbook verify --pubkey "<public key>"          # pin it: a re-signed, rewritten chain fails
+sealbook anchor --tsa https://<your TSA>         # RFC 3161 trusted timestamp (only the 32-byte hash is sent)
+sealbook verify --anchor ~/.sealbook/anchors/anchor-123.json --tsa-ca tsa-root.pem
+sealbook daemon --socket /path/sealbook.sock     # strong mode: run as a separate OS user that owns log and keys
+```
 
 ## 5-minute setup
 
@@ -136,7 +166,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 57 tests (node:test), Node 20 and 24
+npm test          # 81 tests (+ platform-specific ones) (node:test), Node 20 and 24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

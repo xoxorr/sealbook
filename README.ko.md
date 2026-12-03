@@ -12,7 +12,10 @@
 - **개인정보는 쓰기 전에 가린다.** 한국 형식 1급 지원: 주민·외국인등록번호(검증식), 휴대·일반전화, 사업자등록번호(검증식), 여권, 운전면허. 그 밖에 카드(Luhn), 이메일, API 키·JWT·개인 키·비밀번호. 가린 값은 로컬 키로 만든 HMAC 토큰이 되어 같은 값끼리는 이어 볼 수 있지만 원문은 되찾을 수 없다.
 - **느려지지 않는다.** 결과는 바이트 그대로 넘긴다. 관문이 더하는 지연 실측 **중앙값 0.009ms, p99 0.09ms**(Apple M2). 기록은 워커 스레드가 한다.
 - **토큰을 거의 안 쓴다.** 읽기 전용 조회 도구 1개(끌 수 있음): Claude Code 기본(도구 지연 로딩)에서 **+14토큰**, 정의 전체를 올릴 때 +233토큰.
-- **런타임 의존성 0개.** Node 20 이상 내장 기능만 쓴다.
+- **위험한 행동을 짚어 준다.** 홈 폴더 통째 삭제, `.env`·SSH 키 읽기, 파일 업로드, 내려받은 스크립트 바로 실행, 강제 push 같은 행동을 화면에서 빨갛게 표시하고 메뉴 막대로 알린다.
+- **에이전트를 가리지 않는다.** `sealbook setup --all`로 Claude Code, Codex, Gemini CLI, Cursor(셸 명령·파일 수정은 훅으로)와 MCP 클라이언트(Claude Desktop, VS Code 등)를 한 번에 연결한다.
+- **필요하면 포렌식 수준으로.** 기록마다 Ed25519 서명, 앵커에 RFC 3161 공인 시각 인증, 파일 구간 나누기, 에이전트가 키를 못 만지게 하는 별도 계정 기록기.
+- **런타임 의존성 0개.** Node 20 이상 내장 기능만 쓴다(속도용 아주 작은 Rust 훅 전달기는 선택).
 
 ## AI가 한 일을 눈으로 보기
 
@@ -38,6 +41,33 @@ sealbook view --demo   # 예시 기록으로 먼저 둘러보기
 | <img src="assets/view-network-ko.png" width="280"> | <img src="assets/view-flow-ko.png" width="280"> | <img src="assets/view-broken-ko.png" width="280"> |
 
 > 상태: v0.1, 아직 배포 전. 아래 `npx -y sealbook`은 배포 후 기준이고, 지금은 `node /경로/sealbook/bin/sealbook.js`로 바꿔 쓰면 된다.
+
+## 에이전트 한 번에 연결하기
+
+```sh
+sealbook setup --all            # 무엇이 바뀌는지 미리보기
+sealbook setup --all --apply    # 적용 (바꾸는 파일마다 .bak-sealbook-<시각> 사본이 남는다)
+sealbook setup cursor --wrap --apply   # Cursor의 MCP 서버들도 SealBook 뒤로 옮기기
+sealbook setup --all --remove --apply  # 되돌리기
+```
+
+| 에이전트 | 셸·파일 수정(훅) | MCP |
+|---|---|---|
+| Claude Code | ✓ | ✓ |
+| Codex | ✓ | ✓ |
+| Gemini CLI | ✓ | ✓ |
+| Cursor | ✓ (시험판) | ✓ |
+| Claude Desktop, VS Code 등 MCP 클라이언트 | – | ✓ |
+
+## 포렌식 옵션
+
+```sh
+sealbook keygen                                  # 기록마다 서명 (Ed25519). 공개 키는 다른 곳에 적어 둔다
+sealbook verify --pubkey "<공개 키>"             # 고정: 키를 바꿔 통째로 다시 서명한 체인도 잡는다
+sealbook anchor --tsa https://<TSA 주소>         # RFC 3161 공인 시각 인증 (32바이트 해시만 나간다)
+sealbook verify --anchor ~/.sealbook/anchors/anchor-123.json --tsa-ca tsa-root.pem
+sealbook daemon --socket /경로/sealbook.sock     # 강한 모드: 로그와 키를 가진 별도 OS 사용자로 실행
+```
 
 ## 5분 안에 붙이기
 
@@ -136,7 +166,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 57개 (node:test), Node 20·24
+npm test          # 시험 81개 (+ 플랫폼별 시험) (node:test), Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```
