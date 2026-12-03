@@ -1,0 +1,17 @@
+{
+  "name": "sealbook",
+  "version": "0.1.0",
+  "description": "Tamper-evident, local-only flight recorder for AI agents: an MCP gateway that seals every tool call into a SHA-256 hash chain.",
+  "type": "module",
+  "bin": { "sealbook": "bin/sealbook.js" },
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js", "./schema/*": "./schema/*" },
+  "files": ["bin", "src", "schema", "examples", "docs", "README.md", "README.ko.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/",
+    "bench": "node bench/latency.js"
+  },
+  "keywords": ["mcp", "audit", "forensics", "hash-chain", "agent", "tamper-evident"],
+  "dependencies": {}
+}

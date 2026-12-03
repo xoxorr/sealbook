@@ -1,0 +1,175 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { DEFAULTS, loadConfig, loadKey, paths, resolveHome } from '../core/config.js';
+import { ChainStore } from '../core/store.js';
+import { verifyChain } from '../core/verify.js';
+import { makeAnchor, anchorToTrailer, parseAnchors } from '../core/anchor.js';
+import { getNotary } from '../core/notary.js';
+import { pruneBlobs } from '../core/blobs.js';
+import { VERSION } from '../core/record.js';
+
+const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변조 불가능하게 남기는 로컬 기록기
+
+사용법: sealbook <명령> [옵션]
+
+  init                     설정·키·기록 파일을 만든다 (~/.sealbook, --home으로 바꿈)
+  serve [-- <명령> ...]    MCP 관문을 stdio로 실행한다. "-- npx some-mcp" 로 서버 하나를 바로 감쌀 수 있다
+  verify [--anchor <앵커>] 해시 체인을 검증한다 (앵커 파일·git log 출력·한 줄 문자열)
+  anchor [--git] [--out f] 마지막 해시만 내보낸다 (내용은 안 나감)
+  timeline | search <q> | show <id|#seq>   사람이 보는 조회 (--session all|<id>, --limit n, --since 날짜)
+  report [--format md|html] [--out f] [--anchor a]   사고 분석용 보고서
+  export --to graph|obsidian|<플러그인.js> --out <경로>   내보내기
+  protect [--apply]        기록 파일 OS 보호(append-only) 안내·적용
+  guard                    Claude Code PreToolUse 훅: 기록 경로를 건드리는 도구 호출을 막는다
+  hook                     Claude Code 훅 어댑터: 훅 이벤트를 같은 체인에 기록한다
+  prune                    보관 기간이 지난 큰 본문(blob)을 지운다
+  tokens                   조회 도구가 도구 목록에 더하는 크기를 보여 준다
+
+공통 옵션: --home <폴더> (기본 ~/.sealbook, 환경변수 SEALBOOK_HOME), --config <파일>
+`;
+
+export function parseArgs(argv) {
+  const opts = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--') { opts.passthrough = argv.slice(i + 1); break; }
+    if (a.startsWith('--')) {
+      const [k, v] = a.slice(2).split('=');
+      const key = k.replace(/-/g, '_');
+      if (v !== undefined) push(opts, key, v);
+      else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) push(opts, key, argv[++i]);
+      else opts[key] = true;
+    } else opts._.push(a);
+  }
+  return opts;
+}
+function push(o, k, v) { if (k === 'anchor') (o.anchor = o.anchor || []).push(v); else o[k] = v; }
+
+export function ensureInit(home, { quiet = false } = {}) {
+  const p = paths(home);
+  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+  let created = false;
+  if (!fs.existsSync(p.config)) {
+    const starter = { servers: {}, ...pick(DEFAULTS, ['naming', 'query_tool', 'durability', 'payload', 'redact']) };
+    fs.writeFileSync(p.config, JSON.stringify(starter, null, 2) + '\n', { mode: 0o600 });
+    created = true;
+  }
+  loadKey(home);
+  new ChainStore(p.log).open().close();
+  fs.mkdirSync(p.state, { recursive: true });
+  if (!quiet && created) process.stderr.write(`sealbook: ${home} 에 설정과 키를 만들었다\n`);
+  return p;
+}
+function pick(o, ks) { return Object.fromEntries(ks.map((k) => [k, o[k]])); }
+
+export function sessionId() {
+  const d = new Date();
+  const z = (n) => String(n).padStart(2, '0');
+  return `s-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}-${randomBytes(2).toString('hex')}`;
+}
+
+export async function main(argv) {
+  const [cmd, ...rest] = argv;
+  const opts = parseArgs(rest);
+  const home = resolveHome(opts.home);
+  const p = paths(home);
+  switch (cmd) {
+    case undefined: case 'help': case '--help': case '-h':
+      process.stdout.write(HELP); return 0;
+    case '--version': case 'version':
+      process.stdout.write(VERSION + '\n'); return 0;
+    case 'init': {
+      ensureInit(home, { quiet: true });
+      const head = new ChainStore(p.log).open().head();
+      process.stdout.write([
+        `sealbook 준비 완료: ${home}`,
+        `  설정: ${p.config}`,
+        `  키:   ${p.key} (권한 600, 이 컴퓨터 밖으로 내보내지 말 것)`,
+        `  기록: ${p.log} (체인 ${head.chain})`,
+        '',
+        '다음 단계:',
+        `  1) ${p.config} 의 "servers"에 감쌀 MCP 서버를 적는다 (Claude Code의 mcpServers와 같은 모양)`,
+        '  2) 에이전트에는 sealbook 하나만 연결한다:  sealbook serve',
+        '  3) 기록 파일 보호:  sealbook protect',
+        '',
+      ].join('\n'));
+      return 0;
+    }
+    case 'serve': {
+      const { serve } = await import('./serve.js');
+      return serve(home, opts);
+    }
+    case 'verify': {
+      const anchors = (opts.anchor || []).flatMap((a) => parseAnchors(a));
+      if ((opts.anchor || []).length && !anchors.length) { process.stderr.write('앵커를 읽지 못했다\n'); return 2; }
+      const file = opts.file || p.log;
+      const t0 = Date.now();
+      const r = verifyChain(file, { anchors });
+      if (opts.json) { process.stdout.write(JSON.stringify(r, null, 2) + '\n'); return r.ok ? 0 : 1; }
+      process.stdout.write(`${r.ok ? '✅ 무결성 확인' : '❌ 무결성 실패'} — 기록 ${r.records}개, 체인 ${r.chain || '?'} (${Date.now() - t0}ms)\n`);
+      if (r.head) process.stdout.write(`   마지막: #${r.head.seq} ${r.head.hash}\n`);
+      for (const a of r.anchors) process.stdout.write(`   앵커 #${a.seq}: ${a.ok ? '일치' : '불일치'}\n`);
+      if (!anchors.length) process.stdout.write('   (앵커 없이 검증: 파일을 통째로 다시 만든 경우는 앵커가 있어야 잡힌다)\n');
+      for (const i of r.issues) process.stdout.write(`   - [${i.kind}] ${i.line ? i.line + '번째 줄: ' : ''}${i.message}\n`);
+      for (const w of r.warnings) process.stdout.write(`   ! [${w.kind}] ${w.message}\n`);
+      return r.ok ? 0 : 1;
+    }
+    case 'anchor': {
+      const a = makeAnchor(opts.file || p.log);
+      if (opts.notarize) {
+        const n = getNotary(loadConfig(home, opts.config).notary);
+        a.receipt = await n.stamp(a);
+      }
+      const line = opts.git ? anchorToTrailer(a) : JSON.stringify(a);
+      if (opts.out) fs.appendFileSync(opts.out, line + '\n');
+      process.stdout.write(line + '\n');
+      return 0;
+    }
+    case 'timeline': case 'search': case 'show': {
+      const { humanQuery } = await import('./human.js');
+      return humanQuery(cmd, p, opts);
+    }
+    case 'report': {
+      const { buildReport } = await import('../report/report.js');
+      const anchors = (opts.anchor || []).flatMap((a) => parseAnchors(a));
+      const out = buildReport(opts.file || p.log, { format: opts.format || 'md', session: opts.session, anchors });
+      if (opts.out) { fs.writeFileSync(opts.out, out); process.stdout.write(`보고서: ${opts.out}\n`); } else process.stdout.write(out);
+      return 0;
+    }
+    case 'export': {
+      const { runExport } = await import('../exporters/index.js');
+      if (!opts.to || !opts.out) { process.stderr.write('사용법: sealbook export --to graph|obsidian|<플러그인.js> --out <경로>\n'); return 2; }
+      const res = await runExport(opts.to, opts.file || p.log, path.resolve(opts.out), { session: opts.session });
+      process.stdout.write(`내보내기 완료 (${opts.to}): ${res.summary}\n`);
+      return 0;
+    }
+    case 'protect': {
+      const { protect } = await import('./protect.js');
+      return protect(p, opts);
+    }
+    case 'guard': {
+      const { guard } = await import('../adapters/guard.js');
+      return guard(home);
+    }
+    case 'hook': {
+      const { hook } = await import('../adapters/claude-hooks.js');
+      return hook(home, opts);
+    }
+    case 'prune': {
+      const cfg = loadConfig(home, opts.config);
+      const n = pruneBlobs(p.blobs, Number(opts.days) || cfg.payload.blob_retention_days);
+      process.stdout.write(`지운 blob: ${n}개 (기록 체인은 그대로)\n`);
+      return 0;
+    }
+    case 'tokens': {
+      const { queryToolDefinition } = await import('../query/tool.js');
+      const def = JSON.stringify(queryToolDefinition(loadConfig(home, opts.config).query_tool));
+      process.stdout.write(`조회 도구 정의: ${def.length}바이트 (영문 JSON 기준 약 ${Math.round(def.length / 3.5)}토큰 추정, 실측은 docs/ARCHITECTURE.md)\n${def}\n`);
+      return 0;
+    }
+    default:
+      process.stderr.write(`알 수 없는 명령: ${cmd}\n\n${HELP}`);
+      return 2;
+  }
+}
