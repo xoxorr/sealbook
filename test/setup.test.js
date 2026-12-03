@@ -36,7 +36,7 @@ test('setup --apply wires every agent, keeps user settings and backups; --remove
   const cc = J(path.join(h, '.claude', 'settings.json'));
   assert.equal(cc.theme, 'dark');
   assert.ok(JSON.stringify(cc).includes('my-own-hook'));
-  assert.match(cc.hooks.PreToolUse[0].hooks[0].command, /sealbook\.js guard$/);
+  assert.match(cc.hooks.PreToolUse[0].hooks[0].command, /sealbook\.js"? guard( --home .*)?$/);
   assert.ok(cc.hooks.UserPromptSubmit[0].hooks[0].command.includes('hook --agent claude-code'));
   assert.ok(fs.readdirSync(path.join(h, '.claude')).some((f) => f.startsWith('settings.json.bak-sealbook-')));
   // Codex: hooks.json + config.toml (mcp server + features.hooks)
@@ -77,7 +77,7 @@ test('setup: wired hook command actually records', () => {
   sb(h, 'gemini', '--apply', '--no-mcp');
   const gm = J(path.join(h, '.gemini', 'settings.json'));
   const cmd = gm.hooks.BeforeTool.find((g) => g.hooks[0].command.includes('--agent gemini')).hooks[0].command;
-  const r = spawnSync(cmd, { shell: true, timeout: 30000, input: JSON.stringify({ hook_event_name: 'BeforeTool', session_id: 'q', tool_name: 'run_shell_command', tool_input: { command: 'ls' } }), encoding: 'utf8', env: { ...process.env, HOME: h } });
+  const r = spawnSync(cmd, { shell: true, timeout: 30000, input: JSON.stringify({ hook_event_name: 'BeforeTool', session_id: 'q', tool_name: 'run_shell_command', tool_input: { command: 'ls' } }), encoding: 'utf8', env: { ...process.env, HOME: h, USERPROFILE: h } });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, '{}');
   const log = fs.readFileSync(path.join(h, '.sealbook', 'log', 'chain.jsonl'), 'utf8');

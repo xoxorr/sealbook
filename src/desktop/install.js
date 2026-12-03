@@ -123,6 +123,8 @@ export function installWindows({ home, dest, autostart, uninstall }) {
     `$s.Description = 'SealBook'`,
     '$s.Save()',
   ].join('; ');
+  fs.mkdirSync(path.dirname(startMenu), { recursive: true });
+  if (autostart) fs.mkdirSync(path.dirname(startup), { recursive: true });
   const cmds = [link(startMenu, path.join(base, 'SealBook.vbs'))];
   if (autostart) cmds.push(link(startup, path.join(base, 'SealBook-background.vbs')));
   run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmds.join('; ')]);
