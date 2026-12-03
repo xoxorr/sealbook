@@ -26,8 +26,12 @@ export function logRecords(home) {
 }
 
 /** JSON-RPC client over a child process' stdio. Keeps the raw line of every response. */
+const ALL = new Set();
+export function killAll() { for (const c of ALL) { try { c.proc.kill('SIGKILL'); } catch {} } ALL.clear(); }
+
 export class StdioClient {
   constructor(command, args, { env = {}, onRequest } = {}) {
+    ALL.add(this);
     this.proc = spawn(command, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     this.pending = new Map();
     this.notifications = [];

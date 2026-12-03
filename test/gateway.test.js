@@ -1,9 +1,11 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { tmpHome, writeConfig, logRecords, logLines, gateway, direct, sleep, FIXTURE } from './helpers.js';
+import { killAll } from './helpers.js';
+after(killAll);
 import { verifyChain } from '../src/core/verify.js';
 
 const fixture = (env = {}) => ({ command: process.execPath, args: [FIXTURE], env });

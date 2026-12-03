@@ -46,25 +46,31 @@ export function queryRecords(file, args = {}, ctx = {}) {
   const q = op === 'search' ? String(args.q || '').toLowerCase() : '';
   if (op === 'search' && !q) return { items: [], error: 'search needs q' };
   const responses = new Map(); // parent id -> response record
+  const wanted = new Set(); // request ids whose response matched a search
   const items = [];
   let more = false;
   for (const line of iterLinesReverse(file)) {
-    if (q && !line.toLowerCase().includes(q) && !line.includes('"parent"')) continue;
+    const low = q ? line.toLowerCase() : '';
+    const matches = q ? low.includes(q) : false;
+    if (q && !matches && !line.includes('"parent"') && wanted.size === 0) continue;
     let r;
     try { r = JSON.parse(line); } catch { continue; }
     if (r.seq >= below) continue;
     if (since && r.ts && r.ts < since) break;
     if (sess && r.session !== sess) continue;
-    if (r.links && r.links.parent && (r.type === 'rpc.response' || r.type === 'rpc.error' || r.type === 'hook.post')) {
+    const isResp = r.links && r.links.parent && (r.type === 'rpc.response' || r.type === 'rpc.error' || r.type === 'hook.post');
+    if (isResp) {
       responses.set(r.links.parent, r);
-      if (!q || !line.toLowerCase().includes(q)) continue;
+      if (matches && r.tool !== selfTool && r.method !== 'tools/list') wanted.add(r.links.parent);
+      continue;
     }
     if (q) {
-      if (!line.toLowerCase().includes(q)) continue;
-      if (r.tool === selfTool || r.method === 'tools/list') continue;
+      const hit = (matches || wanted.has(r.id)) && r.tool !== selfTool && r.method !== 'tools/list';
+      wanted.delete(r.id);
+      if (!hit) continue;
     } else if (!isCall(r, selfTool)) continue;
     if (items.length >= limit) { more = true; break; }
-    items.push({ rec: r, resp: responses.get(r.id), snip: q ? snippet(line, q) : '' });
+    items.push({ rec: r, resp: responses.get(r.id), snip: q ? snippet(matches ? line : JSON.stringify(responses.get(r.id) || ''), q) : '' });
   }
   return { items, next: more && items.length ? items[items.length - 1].rec.seq : null, session: sess };
 }
