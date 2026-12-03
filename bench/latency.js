@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { StdioClient, tmpHome, writeConfig, FIXTURE, BIN } from '../test/helpers.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1]]] : a), []));
@@ -80,7 +81,7 @@ results.scenarios.push(await scenario('large (256 KB result)', { name: 'big', ar
   results.throughput = { calls: 5000, concurrency: 32, direct_ms: Math.round(direct), gateway_ms: Math.round(via), direct_per_s: Math.round(5000 / direct * 1000), gateway_per_s: Math.round(5000 / via * 1000) };
 }
 
-const outFile = args.out || path.join(path.dirname(new URL(import.meta.url).pathname), 'results', 'latency.json');
+const outFile = args.out || path.join(path.dirname(fileURLToPath(import.meta.url)), 'results', 'latency.json');
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, JSON.stringify(results, null, 2));
 
