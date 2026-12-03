@@ -222,6 +222,7 @@ export async function main(argv) {
       return 0;
     }
     case 'status': {
+      if (!opts.file) ensureInit(home, { quiet: true }); // a fresh install has an empty (valid) chain, not a broken one
       const { verifyChain } = await import('../core/verify.js');
       const { runningViewer } = await import('../view/launcher.js');
       const { buildModel } = await import('../exporters/model.js');
