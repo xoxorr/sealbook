@@ -90,6 +90,15 @@ sealbook setup --all --remove --apply   # 되돌리기
 
 훅은 사용자 요청·도구 호출·결과를 같은 체인에 남기고, 에이전트가 기록·키·보호 설정을 고치지 못하게 막는다. 실행 파일은 `~/.sealbook/runtime`에 복사해 두므로 npm 캐시가 지워져도 훅이 깨지지 않는다.
 
+## 지난 세션 가져오기
+
+```sh
+sealbook import            # 미리보기: 이 컴퓨터에 남아 있는 Claude Code·Codex 지난 세션
+sealbook import --apply    # 가져오기 (다른 기록처럼 개인정보를 가린다)
+```
+
+에이전트는 자기 대화 기록을 파일로 남긴다. `sealbook import`는 그 파일을 읽어서 지난 작업도 같은 타임라인·위험 감지·보고서에서 보이게 한다. 가져온 기록에는 **가져옴** 배지가 붙고, 원본 파일(경로·SHA-256·크기·수정 시각)을 적은 `import.start` 기록과 이어진다. 가져온 순간부터는 봉인되지만, 그 전에 원본 파일이 바뀌었는지는 증명할 수 없다. 다시 돌리면 새로 생긴 부분만 더하고, 훅이 실시간으로 이미 남긴 부분은 두 번 가져오지 않는다. 지원: Claude Code, Codex(실제 파일로 형식 확인). 다른 에이전트는 형식을 확인하는 대로 넣는다.
+
 ## 위험 행동 감지
 
 위험(빨강): 기록 지우기 시도, 되돌릴 수 없는 명령(홈·루트 재귀 삭제, `git reset --hard`, 강제 push, `DROP TABLE`), 비밀 파일 읽기(`.env`, SSH·클라우드 키, 인증서), 키체인 조회, 외부로 데이터 전송(업로드·POST·`scp`), 내려받은 스크립트 바로 실행, 권한 상승·시스템 설정 변경. 주의(주황): 일괄 삭제, 작업 폴더 밖 수정, 원격 저장소에 올림·배포, 패키지 설치, DB 직접 수정. 규칙은 기록을 읽을 때 적용하므로 고치면(`detect.disable`, `detect.custom`) 옛 기록에도 바로 반영된다. `npm test`, `git commit`, `node_modules` 지우기 같은 평범한 작업은 띄우지 않는다.
@@ -164,7 +173,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 84개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
+npm test          # 시험 88개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```

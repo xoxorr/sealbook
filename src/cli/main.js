@@ -19,6 +19,7 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   anchor [--git] [--out f] 마지막 해시만 내보낸다 (내용은 안 나감)
   view [--demo]            브라우저로 보는 화면 (이 컴퓨터 안에서만 열림, --demo는 예시 기록)
   status [--json]          봉인 상태 한 줄 (데스크톱 앱이 쓴다)
+  import [에이전트...] [--apply] [--since 날짜]   에이전트가 남긴 지난 세션 가져오기 (Claude Code·Codex)
   setup <에이전트|--all> [--apply] [--wrap]   Claude Code·Codex·Gemini CLI·Cursor·Claude Desktop·VS Code 연결
   daemon [--socket 경로]   별도 계정 기록기 (강한 모드)
   keygen                   기록 서명 키 만들기 (Ed25519)
@@ -213,6 +214,23 @@ export async function main(argv) {
       }
       if (!opts.apply) process.stdout.write('\n(미리보기다. 실제로 바꾸려면 --apply. 바꾸는 파일은 .bak-sealbook-<시각> 사본이 남는다)\n');
       else process.stdout.write('\n에이전트를 다시 시작하면 적용된다.\n');
+      return 0;
+    }
+    case 'import': {
+      const { planImport, runImport } = await import('../import/importer.js');
+      const { SOURCES } = await import('../import/sources.js');
+      ensureInit(home, { quiet: true });
+      const agents = opts._.length ? opts._ : Object.keys(SOURCES);
+      const plan = planImport(home, agents, { since: opts.since });
+      if (!plan.length) { process.stdout.write(`가져올 새 세션이 없다 (확인한 에이전트: ${agents.join(', ')})\n`); return 0; }
+      const by = {};
+      for (const it of plan) (by[it.agent] = by[it.agent] || []).push(it);
+      for (const [a, items] of Object.entries(by)) {
+        process.stdout.write(`■ ${a}: 세션 ${items.length}개 · 요청 ${items.reduce((n, i) => n + i.prompts, 0)} · 행동 ${items.reduce((n, i) => n + i.actions, 0)} (${items[0].from?.slice(0, 10)} ~ ${items[items.length - 1].to?.slice(0, 10)})\n`);
+      }
+      if (!opts.apply) { process.stdout.write('\n(미리보기다. 가져오려면 --apply. 가져온 기록은 "가져옴"으로 표시되고, 가져온 순간부터 봉인된다)\n'); return 0; }
+      const r = runImport(home, plan);
+      process.stdout.write(`\n가져왔다: 세션 ${r.sessions}개, 기록 ${r.records}개. sealbook view로 볼 수 있다.\n`);
       return 0;
     }
     case 'install-app': {

@@ -34,11 +34,12 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
     .filter((s) => s.calls.length || s.prompts.length)
     .map((s) => ({
       id: s.id, start: s.start, end: s.end, src: s.src,
-      client: s.client ? `${s.client.title || s.client.name || ''} ${s.client.version || ''}`.trim() : s.src === 'hook' ? `${(AGENTS[s.agent || 'claude-code'] || AGENTS.generic).label} (hooks)` : null,
+      client: s.client ? `${s.client.title || s.client.name || ''} ${s.client.version || ''}`.trim() : s.agent ? `${(AGENTS[s.agent] || AGENTS.generic).label}${s.src === 'hook' ? ' (hooks)' : ''}` : null,
       calls: s.calls.length, prompts: s.prompts.length,
       failures: s.calls.filter((c) => c.status && c.status !== 'ok').length,
       unanswered: s.calls.filter((c) => !c.status).length,
       redactions: s.calls.reduce((n, c) => n + Object.values(c.redactions).reduce((a, b) => a + b, 0), 0),
+      imported: s.calls.some((c) => c.src === 'import'),
       high: s.calls.filter((c) => c.alerts.some((a) => a.severity === 'high')).length,
       medium: s.calls.filter((c) => c.alerts.length && !c.alerts.some((a) => a.severity === 'high')).length,
     }))

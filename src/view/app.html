@@ -130,7 +130,7 @@ const T = {
     detail:'상세',linked:'연결된 기록',body:'내용',redNote:'🔒 표시는 쓰기 전에 가린 값입니다. 원문은 복원되지 않으며, 같은 값은 같은 표시로 이어집니다.',
     reload:'새로고침',tooMany:'호출이 많아 이 세션만 표시합니다.',lg:{session:'세션',prompt:'사용자 요청',ok:'성공한 행동',err:'실패',none:'결과 없음',resource:'파일·주소',server:'도구 서버'},
     k:{seq:'번호',ts:'시각',type:'종류',src:'입력원',session:'세션',server:'서버',tool:'도구',method:'메서드',status:'결과',dur_ms:'걸린 시간(ms)',hash:'해시',prev:'앞 해시',resources:'건드린 대상',redactions:'가림'},
-    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지'},
+    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.'},
   en: {intact:'Seal intact',intactSub:'All {n} records link from first to last. Nothing was edited or removed.',broken:'Seal broken',brokenSub:'Someone edited or removed records. See where below.',
     records:'Records',sessions:'Sessions',calls:'Agent actions',hidden:'Masked values',redacted:'Masked personal data & secrets',noneRed:'Nothing masked',sess:'Sessions',
     timeline:'Timeline',network:'Network',flow:'Flow',all:'All',fail:'Failed',writes:'File changes',noResult:'No result / blocked',withRed:'Has personal data',
@@ -139,7 +139,7 @@ const T = {
     detail:'Detail',linked:'Linked records',body:'Content',redNote:'🔒 marks values masked before writing. Originals cannot be recovered; equal values share the same mark.',
     reload:'Reload',tooMany:'Many calls: showing this session only.',lg:{session:'Session',prompt:'User request',ok:'Action ok',err:'Failed',none:'No result',resource:'File / URL',server:'Tool server'},
     k:{seq:'#',ts:'Time',type:'Type',src:'Source',session:'Session',server:'Server',tool:'Tool',method:'Method',status:'Status',dur_ms:'Duration (ms)',hash:'Hash',prev:'Prev hash',resources:'Touched',redactions:'Masked'},
-    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions'}
+    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.'}
 };
 const qlang = new URLSearchParams(location.search).get('lang');
 let lang = qlang === 'en' || qlang === 'ko' ? qlang : (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
@@ -215,7 +215,7 @@ function renderSide() {
   side.append(h('h3', {}, t('sess')));
   for (const x of s.sessions) {
     side.append(h('button', { class: 'sess' + (x.id === S.session ? ' on' : ''), onclick: () => pick(x.id) },
-      h('div', { class: 't' }, x.client || x.id), h('div', { class: 'd' }, date(x.start) + ' · ' + x.id),
+      h('div', { class: 't' }, (x.client || x.id) + (x.imported ? ' · 📥' : '')), h('div', { class: 'd' }, date(x.start) + ' · ' + x.id),
       h('div', { class: 'b' }, h('span', { class: 'chip' }, '⚡ ' + x.calls), x.prompts ? h('span', { class: 'chip' }, '💬 ' + x.prompts) : null,
         x.failures ? h('span', { class: 'chip', style: 'color:#A8281E' }, '✗ ' + x.failures) : null, x.unanswered ? h('span', { class: 'chip', style: 'color:#8A5A12' }, '⏸ ' + x.unanswered) : null,
         x.redactions ? h('span', { class: 'chip lock' }, '🔒 ' + x.redactions) : null,
@@ -253,6 +253,7 @@ function callCard(c, compact) {
     c.server && c.server !== 'claude-code' ? h('span', { class: 'chip srv' }, c.server) : null, statusChip(c),
     rn ? h('span', { class: 'chip lock' }, '🔒 ' + rn) : null,
     bad(c) ? h('span', { class: 'st err', style: 'background:#A8281E;color:#fff' }, t('tampered')) : null,
+    c.src === 'import' ? h('span', { class: 'chip', title: t('importedTip') }, '📥 ' + t('imported')) : null,
     (c.alerts || []).map((a) => h('span', { class: 'al ' + a.severity, title: a.id }, (a.severity === 'high' ? '⚠ ' : '△ ') + (lang === 'ko' ? a.ko : a.en))),
     compact ? null : h('span', { class: 'time' }, (c.dur_ms != null ? Math.round(c.dur_ms) + t('ms') + ' · ' : '') + time(c.ts) + ' · #' + c.seq));
   const sev = (c.alerts || []).some((a) => a.severity === 'high') ? ' risk-high' : (c.alerts || []).length ? ' risk-med' : '';

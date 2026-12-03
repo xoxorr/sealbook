@@ -2,7 +2,7 @@
 // so rule changes apply to old records too and the sealed records never change.
 // Input is the already-redacted action: tool name, command/arguments text and touched resources.
 
-const SHELL = /^(Bash|bash|shell|Shell|run_shell_command|run_terminal_cmd|terminal|exec|execute|exec_command|local_shell|PowerShell|powershell)$/;
+const SHELL = /^(Bash|bash|shell|Shell|run_shell_command|run_terminal_cmd|terminal|exec|execute|exec_command|local_shell|PowerShell|powershell|apply_patch)$/;
 
 const R = (re) => (a) => re.test(a.cmd);
 const P = (re) => (a) => a.paths.some((p) => re.test(p)) || (a.shell && re.test(a.cmd));
@@ -81,8 +81,9 @@ export function actionFacts(r, cwd) {
   const b = r.body || {};
   const input = r.type === 'hook.pre' ? b.tool_input : b.arguments !== undefined ? b.arguments : b;
   const tool = r.tool || r.method || '';
-  const shell = SHELL.test(tool) || Boolean(input && typeof input === 'object' && typeof input.command === 'string' && !input.file_path);
-  const cmd = shell && input && typeof input === 'object' ? String(input.command ?? input.cmd ?? input.script ?? (Array.isArray(input.argv) ? input.argv.join(' ') : '')) : '';
+  const shell = SHELL.test(tool) || Boolean(input && typeof input === 'object' && (typeof input.command === 'string' || Array.isArray(input.command)) && !input.file_path);
+  const raw = input && typeof input === 'object' ? (input.command ?? input.cmd ?? input.script ?? input.argv ?? '') : '';
+  const cmd = shell ? (Array.isArray(raw) ? raw.join(' ') : String(raw)) : '';
   const text = typeof input === 'string' ? input : JSON.stringify(input ?? '') + (r.body_ref ? ' ' + r.body_ref.head : '');
   const res = r.resources || [];
   return {

@@ -90,6 +90,15 @@ sealbook setup --all --remove --apply   # undo
 
 Hooks record prompts, tool calls and results into the same chain and add a guard that blocks the agent from editing the log, the keys or the protection itself. The runtime is copied to `~/.sealbook/runtime`, so hooks keep working after npm cache cleanups.
 
+## Bring in past sessions
+
+```sh
+sealbook import            # preview: past Claude Code and Codex sessions found on this computer
+sealbook import --apply    # bring them in (masked like everything else)
+```
+
+Agents keep their own transcripts; `sealbook import` reads them so older work shows up in the same timeline, risk view and reports. Imported records are badged **imported** and point to an `import.start` record that pins the source file (path, SHA-256, size, mtime): they are sealed from the moment of import on, but what happened to the transcript before that cannot be proven. Re-running only adds what is new, and nothing that the hooks already recorded live is imported twice. Supported: Claude Code, Codex (formats checked against real files); others will follow once their formats are confirmed.
+
 ## Risky-action detection
 
 High risk (red): tampering with the log, irreversible commands (recursive delete of home or root, `git reset --hard`, force push, `DROP TABLE`), reading secrets (`.env`, SSH/cloud keys, certificates), keychain queries, sending data out (uploads, POST, `scp`), piping downloads into a shell, privilege or system changes. Caution (orange): bulk deletes, edits outside the workspace, pushing/publishing, installing packages, direct database writes. Rules run when the log is read, so tuning them (`detect.disable`, `detect.custom`) also applies to old records. Everyday work (`npm test`, `git commit`, cleaning `node_modules`) stays quiet.
@@ -164,7 +173,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 84 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 88 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```
