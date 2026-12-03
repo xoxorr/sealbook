@@ -19,7 +19,7 @@ function summarize(r, resp) {
   if (resp) status = (resp.status || (resp.type === 'hook.post' ? 'ok' : '?')) + (resp.dur_ms !== undefined ? ` ${resp.dur_ms < 10 ? resp.dur_ms.toFixed(1) : Math.round(resp.dur_ms)}ms` : '');
   else if (r.type === 'rpc.request' || r.type === 'hook.pre') status = 'no-result';
   const res = r.resources && r.resources.length ? ' res=' + r.resources.slice(0, 3).map((x) => clip(x.ref, 60)).join(',') + (r.resources.length > 3 ? `,+${r.resources.length - 3}` : '') : '';
-  return `#${r.seq} ${hhmmss(r.ts)} ${what} ${status}${res} id=${r.id}`.replace(/\s+/g, ' ').trim();
+  return `#${r.seq}${resp ? '→' + resp.seq : ''} ${hhmmss(r.ts)} ${what} ${status}${res} id=${r.id}`.replace(/\s+/g, ' ').trim();
 }
 
 function snippet(line, q) {

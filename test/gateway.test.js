@@ -179,11 +179,14 @@ test('two gateways writing the same log keep one valid chain', async () => {
   writeConfig(home, { servers: { fx: fixture() } });
   const gs = [gateway(home), gateway(home)];
   await Promise.all(gs.map((g) => g.initialize()));
-  await Promise.all(gs.flatMap((g) => Array.from({ length: 40 }, (_, i) => g.request('tools/call', { name: 'echo', arguments: { text: 'x' + i } }))));
+  const answers = await Promise.all(gs.flatMap((g) => Array.from({ length: 40 }, (_, i) => g.request('tools/call', { name: 'echo', arguments: { text: 'x' + i } }))));
+  assert.ok(answers.every((a) => a.msg && a.msg.result), 'both gateways answered every call: ' + gs.map((g) => g.stderr).join('|'));
   await Promise.all(gs.map((g) => g.close()));
   const r = verifyChain(path.join(home, 'log', 'chain.jsonl'));
   assert.equal(r.ok, true, JSON.stringify(r.issues.slice(0, 3)));
-  assert.equal(logRecords(home).filter((x) => x.type === 'rpc.request' && x.method === 'tools/call').length, 80);
+  const reqs = logRecords(home).filter((x) => x.type === 'rpc.request' && x.method === 'tools/call');
+  assert.equal(reqs.length, 80);
+  assert.equal(new Set(reqs.map((x) => x.session)).size, 2);
 });
 
 test('streamable HTTP backend (JSON and SSE responses) is transparent', async () => {

@@ -50,13 +50,22 @@ export function loadConfig(home, file) {
   return merge(DEFAULTS, user);
 }
 
+/** Create `file` with `content` only if it does not exist yet, atomically (safe when several processes start at once). */
+export function createExclusive(file, content, mode = 0o600) {
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, content, { mode });
+  try { fs.linkSync(tmp, file); return true; } catch (e) { if (e.code !== 'EEXIST') throw e; return false; } finally { fs.unlinkSync(tmp); }
+}
+
 /** Load the HMAC key (create it if missing). The key never leaves this machine. */
 export function loadKey(home, { create = true } = {}) {
   const p = paths(home);
-  if (fs.existsSync(p.key)) return Buffer.from(fs.readFileSync(p.key, 'utf8').trim(), 'hex');
-  if (!create) throw new Error('키 파일이 없다: ' + p.key);
-  fs.mkdirSync(home, { recursive: true, mode: 0o700 });
-  const key = randomBytes(32);
-  fs.writeFileSync(p.key, key.toString('hex') + '\n', { mode: 0o600, flag: 'wx' });
-  return key;
+  if (!fs.existsSync(p.key)) {
+    if (!create) throw new Error('키 파일이 없다: ' + p.key);
+    fs.mkdirSync(home, { recursive: true, mode: 0o700 });
+    createExclusive(p.key, randomBytes(32).toString('hex') + '\n');
+  }
+  const hex = fs.readFileSync(p.key, 'utf8').trim();
+  if (!/^[0-9a-f]{64}$/.test(hex)) throw new Error('키 파일 형식이 잘못됐다: ' + p.key);
+  return Buffer.from(hex, 'hex');
 }

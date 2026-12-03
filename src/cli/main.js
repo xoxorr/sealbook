@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { DEFAULTS, loadConfig, loadKey, paths, resolveHome } from '../core/config.js';
+import { DEFAULTS, createExclusive, loadConfig, loadKey, paths, resolveHome } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { verifyChain } from '../core/verify.js';
 import { makeAnchor, anchorToTrailer, parseAnchors } from '../core/anchor.js';
@@ -52,8 +52,7 @@ export function ensureInit(home, { quiet = false } = {}) {
   let created = false;
   if (!fs.existsSync(p.config)) {
     const starter = { servers: {}, ...pick(DEFAULTS, ['naming', 'query_tool', 'durability', 'payload', 'redact']) };
-    fs.writeFileSync(p.config, JSON.stringify(starter, null, 2) + '\n', { mode: 0o600 });
-    created = true;
+    created = createExclusive(p.config, JSON.stringify(starter, null, 2) + '\n');
   }
   loadKey(home);
   new ChainStore(p.log).open().close();
