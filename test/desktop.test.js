@@ -100,3 +100,13 @@ test('Windows tray script parses and install-app creates the shortcut (windows o
   const u = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest, '--uninstall'], { encoding: 'utf8', env: { ...process.env, APPDATA: appdata } });
   assert.equal(u.status, 0);
 });
+
+test('install.ps1 is BOM-less UTF-8 (required by irm | iex) and parses in Windows PowerShell', () => {
+  const f = fileURLToPath(new URL('../install.ps1', import.meta.url));
+  const b = fs.readFileSync(f);
+  assert.notDeepEqual([...b.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'a BOM breaks irm | iex on the first line');
+  assert.doesNotMatch(b.toString('utf8'), /^\s*exit\b/m, 'exit would close the user\'s window under iex');
+  if (process.platform !== 'win32') return;
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', `$e=$null; [void][System.Management.Automation.Language.Parser]::ParseInput((Get-Content -Raw -Encoding UTF8 '${f}'), [ref]$null, [ref]$e); if ($e.Count) { $e | ForEach-Object { $_.Message }; exit 1 }`], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});

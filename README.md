@@ -20,17 +20,33 @@
 
 ## Install
 
-> Status: v0.1. Not on npm yet — install straight from GitHub. You need [Node.js](https://nodejs.org) 20 or newer.
+> Status: v0.1. Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
+
+**Windows** (PowerShell, works under the default execution policy, no Git needed):
+
+```powershell
+irm https://raw.githubusercontent.com/xoxorr/sealbook/master/install.ps1 | iex
+```
+
+It checks Node.js (offers `winget` if missing, asks first), shows what will change, asks, connects Claude Code, adds a `sealbook` command (`~\.sealbook\bin\sealbook.cmd` on your user PATH) and checks the seal. Options as environment variables before the line: `$env:SEALBOOK_AGENTS="all"`, `$env:SEALBOOK_DRY_RUN=1` (preview only), `$env:SEALBOOK_UNINSTALL=1` (undo; the log is kept). Prefer to read it first? `irm https://raw.githubusercontent.com/xoxorr/sealbook/master/install.ps1 -OutFile install.ps1`, open it, then `Get-Content -Raw -Encoding UTF8 .\install.ps1 | iex`.
+
+**macOS / Linux:**
 
 ```sh
 npm install -g https://github.com/xoxorr/sealbook/archive/refs/heads/master.tar.gz
 sealbook setup --all            # preview which agents get connected and what changes
 sealbook setup --all --apply    # connect them (every changed file keeps a .bak-sealbook-<time> copy)
-sealbook install-app            # optional: menu bar (macOS) / tray (Windows) app
-sealbook view                   # see what your agents did
 ```
 
-Works without Git (the tarball URL), with Korean or spaced user folder names, and under the default Windows PowerShell policy (`npm.cmd` / `npx.cmd`).
+**Then, anywhere:**
+
+```sh
+sealbook view                   # see what your agents did
+sealbook install-app            # optional: menu bar (macOS) / tray (Windows) app
+sealbook protect --apply        # optional: make the log append-only
+```
+
+Works with Korean or spaced user folder names. On Windows without the installer, type `npm.cmd` / `sealbook.cmd` (the default policy blocks the `.ps1` shims).
 
 ## See what your agent did
 

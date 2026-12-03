@@ -20,17 +20,33 @@
 
 ## 설치
 
-> 상태: v0.1. 아직 npm에는 없어서 깃허브에서 바로 설치한다. [Node.js](https://nodejs.org) 20 이상이 필요하다.
+> 상태: v0.1. 아직 npm에는 없어서 깃허브에서 바로 설치한다. [Node.js](https://nodejs.org) 20 이상이 필요하다(윈도우 설치 스크립트는 없으면 설치할지 물어본다).
+
+**윈도우** (PowerShell. 기본 실행 정책에서 되고 Git이 없어도 된다):
+
+```powershell
+irm https://raw.githubusercontent.com/xoxorr/sealbook/master/install.ps1 | iex
+```
+
+Node.js를 확인하고(없으면 `winget`으로 설치할지 먼저 묻는다), 바뀔 내용을 보여 주고, 물어본 뒤 Claude Code를 연결하고, `sealbook` 명령(`~\.sealbook\bin\sealbook.cmd`, 사용자 PATH)을 만들고, 봉인 상태를 확인한다. 옵션은 그 줄 앞에 환경변수로: `$env:SEALBOOK_AGENTS="all"`(모든 에이전트), `$env:SEALBOOK_DRY_RUN=1`(미리보기만), `$env:SEALBOOK_UNINSTALL=1`(되돌리기, 기록은 남김). 먼저 읽어 보고 싶으면 `irm https://raw.githubusercontent.com/xoxorr/sealbook/master/install.ps1 -OutFile install.ps1`로 받아 열어 본 뒤 `Get-Content -Raw -Encoding UTF8 .\install.ps1 | iex`로 실행한다.
+
+**맥 / 리눅스:**
 
 ```sh
 npm install -g https://github.com/xoxorr/sealbook/archive/refs/heads/master.tar.gz
 sealbook setup --all            # 어떤 에이전트가 연결되고 무엇이 바뀌는지 미리보기
 sealbook setup --all --apply    # 연결 (바꾸는 파일마다 .bak-sealbook-<시각> 사본이 남는다)
-sealbook install-app            # 선택: 메뉴 막대(맥)·트레이(윈도우) 앱
-sealbook view                   # 에이전트가 한 일 보기
 ```
 
-Git이 없어도(압축 파일 주소), 사용자 폴더 이름에 한글·공백이 있어도, 윈도우 PowerShell 기본 실행 정책에서도(`npm.cmd`·`npx.cmd`) 된다.
+**그다음은 어디서나:**
+
+```sh
+sealbook view                   # 에이전트가 한 일 보기
+sealbook install-app            # 선택: 메뉴 막대(맥)·트레이(윈도우) 앱
+sealbook protect --apply        # 선택: 기록 파일을 덧붙이기 전용으로
+```
+
+사용자 폴더 이름에 한글·공백이 있어도 된다. 윈도우에서 설치 스크립트 없이 npm으로 설치했다면 `npm.cmd`·`sealbook.cmd`로 쳐야 한다(기본 실행 정책이 `.ps1` 실행 파일을 막는다).
 
 ## AI가 한 일을 눈으로 보기
 

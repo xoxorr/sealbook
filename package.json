@@ -22,7 +22,8 @@
     "examples",
     "desktop",
     "assets/logo.png",
-    "assets/logo-256.png"
+    "assets/logo-256.png",
+    "install.ps1"
   ],
   "engines": {
     "node": ">=20"
