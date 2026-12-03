@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { newId } from './record.js';
 import { Redactor } from '../redact/redactor.js';
 
-const RESOURCE_KEYS = /^(path|paths|file|files|file_?path|filepath|filename|uri|uris|url|urls|source|destination|dest|target|dir|directory|cwd|notebook_?path)$/i;
+const RESOURCE_KEYS = /^(path|paths|file|files|file_?path|filepath|filename|absolute_?path|target_?file|uri|uris|url|urls|source|destination|dest|target|dir|directory|cwd|notebook_?path)$/i;
 const WRITE_HINT = /(write|edit|create|update|delete|remove|move|rename|patch|insert|append|upload|put|post|set|mkdir|exec|run|bash)/i;
 const READ_HINT = /(read|get|list|search|find|fetch|view|cat|open|query|grep|glob)/i;
 

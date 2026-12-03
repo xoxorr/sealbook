@@ -74,3 +74,12 @@ export function loadKey(home, { create = true } = {}) {
   if (!/^[0-9a-f]{64}$/.test(hex)) throw new Error('키 파일 형식이 잘못됐다: ' + p.key);
   return Buffer.from(hex, 'hex');
 }
+
+/** Where this home reads the chain from: its own log, or a separate-account recorder's log (daemon.log). */
+export function logPath(home) {
+  try {
+    const c = JSON.parse(fs.readFileSync(paths(home).config, 'utf8'));
+    if (c.daemon && c.daemon.log) return c.daemon.log;
+  } catch {}
+  return paths(home).log;
+}

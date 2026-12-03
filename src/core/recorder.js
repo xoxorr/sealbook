@@ -93,21 +93,34 @@ if (!isMainThread && workerData && workerData.cfg) {
   const { cfg, home } = workerData;
   const key = Buffer.from(workerData.key, 'hex');
   const p = paths(home);
-  const store = new ChainStore(p.log, storeOptions(cfg, home, {
+  const daemonSock = cfg.daemon && cfg.daemon.socket;
+  const logFile = (cfg.daemon && cfg.daemon.log) || p.log;
+  const store = daemonSock ? null : new ChainStore(p.log, storeOptions(cfg, home, {
     fsync: cfg.durability === 'sync' ? 'always' : 'interval',
     fsyncMs: cfg.fsync_ms,
   })).open();
-  const builder = new RecordBuilder({ cfg, key, home });
+  const builder = daemonSock ? null : new RecordBuilder({ cfg, key, home });
+  let daemon = null;
+  if (daemonSock) {
+    const { DaemonClient } = await import('../daemon/client.js');
+    daemon = new DaemonClient(daemonSock);
+  }
+  let chainTail = Promise.resolve();
   let fsyncTimer = null;
   const scheduleFsync = () => {
-    if (fsyncTimer || cfg.durability === 'sync') return;
+    if (!store || fsyncTimer || cfg.durability === 'sync') return;
     fsyncTimer = setTimeout(() => { fsyncTimer = null; try { store.sync(); } catch {} }, cfg.fsync_ms);
   };
   if (cfg.payload.store_blobs) { try { pruneBlobs(p.blobs, cfg.payload.blob_retention_days); } catch {} }
 
   parentPort.on('message', (m) => {
     try {
-      if (m.k === 'events') {
+      if (m.k === 'events' && daemon) {
+        // strong mode: the separate-account recorder builds, signs and writes; keep order with a promise chain
+        chainTail = chainTail.then(() => daemon.send({ op: 'events', events: m.events, sync: Boolean(m.ack) && cfg.durability === 'sync' }))
+          .catch((err) => parentPort.postMessage({ k: 'log', text: 'daemon unreachable, events lost: ' + err.message }))
+          .then(() => { if (m.ack) parentPort.postMessage({ k: 'ack', n: m.ack }); });
+      } else if (m.k === 'events') {
         const recs = [];
         for (const e of m.events) {
           try { for (const r of builder.build(e)) recs.push(r); } catch (err) {
@@ -118,15 +131,18 @@ if (!isMainThread && workerData && workerData.cfg) {
         scheduleFsync();
         if (m.ack) parentPort.postMessage({ k: 'ack', n: m.ack });
       } else if (m.k === 'query') {
+        // in strong mode, let pending events reach the daemon first
+        chainTail.then(() => {
         try {
-          const text = runQuery(p.log, m.args || {}, { session: m.session, cfg: cfg.query_tool });
+          const text = runQuery(logFile, m.args || {}, { session: m.session, cfg: cfg.query_tool });
           parentPort.postMessage({ k: 'qres', qid: m.qid, text });
         } catch (err) {
           parentPort.postMessage({ k: 'qres', qid: m.qid, error: String(err && err.message || err) });
         }
+        });
       } else if (m.k === 'close') {
-        store.close();
-        parentPort.postMessage({ k: 'closed' });
+        if (store) store.close();
+        chainTail.then(() => { if (daemon) daemon.close(); parentPort.postMessage({ k: 'closed' }); });
       }
     } catch (err) {
       parentPort.postMessage({ k: 'log', text: 'recorder failure: ' + (err && err.stack || err) });

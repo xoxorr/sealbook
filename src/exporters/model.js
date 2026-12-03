@@ -31,6 +31,7 @@ export function buildModel(file, { session, detect: detectCfg } = {}) {
     if (!s.start) s.start = r.ts;
     s.end = r.ts;
     s.src = s.src || r.src;
+    if (r.agent && !s.agent) s.agent = r.agent;
     if (r.type === 'session.client' && r.body) s.client = r.body.client;
     if (!s.cwd && r.body && typeof r.body.cwd === 'string' && (r.type === 'session.start' || r.type === 'hook.prompt' || r.type === 'hook.pre')) s.cwd = r.body.cwd;
     if (r.type === 'hook.prompt') {

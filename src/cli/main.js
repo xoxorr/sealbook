@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { DEFAULTS, createExclusive, loadConfig, loadKey, paths, resolveHome } from '../core/config.js';
+import { DEFAULTS, createExclusive, loadConfig, loadKey, logPath, paths, resolveHome } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { verifyChain } from '../core/verify.js';
 import { makeAnchor, anchorToTrailer, parseAnchors } from '../core/anchor.js';
@@ -75,7 +75,8 @@ export async function main(argv) {
   const [cmd, ...rest] = argv;
   const opts = parseArgs(rest);
   const home = resolveHome(opts.home);
-  const p = paths(home);
+  const p = { ...paths(home) };
+  p.log = logPath(home);
   switch (cmd) {
     case undefined: case 'help': case '--help': case '-h':
       process.stdout.write(HELP); return 0;
@@ -223,12 +224,18 @@ export async function main(argv) {
       const { protect } = await import('./protect.js');
       return protect(p, opts);
     }
+    case 'daemon': {
+      const { runDaemon } = await import('../daemon/daemon.js');
+      ensureInit(home, { quiet: true });
+      await runDaemon(home, { socket: opts.socket });
+      return new Promise(() => {});
+    }
     case 'guard': {
       const { guard } = await import('../adapters/guard.js');
       return guard(home);
     }
     case 'hook': {
-      const { hook } = await import('../adapters/claude-hooks.js');
+      const { hook } = await import('../adapters/hooks.js');
       return hook(home, opts);
     }
     case 'prune': {

@@ -8,6 +8,7 @@ import { graphFromModel } from '../exporters/graph.js';
 import { queryRecords } from '../query/query.js';
 import { BUILTIN_RULES } from '../redact/rules.js';
 import { appHtml } from './app.js';
+import { AGENTS } from '../adapters/hooks.js';
 
 const LABELS = Object.fromEntries(BUILTIN_RULES.map((r) => [r.id, r.label]));
 LABELS.secret_field = '비밀값 필드';
@@ -33,7 +34,7 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
     .filter((s) => s.calls.length || s.prompts.length)
     .map((s) => ({
       id: s.id, start: s.start, end: s.end, src: s.src,
-      client: s.client ? `${s.client.title || s.client.name || ''} ${s.client.version || ''}`.trim() : s.src === 'hook' ? 'Claude Code (hooks)' : null,
+      client: s.client ? `${s.client.title || s.client.name || ''} ${s.client.version || ''}`.trim() : s.src === 'hook' ? `${(AGENTS[s.agent || 'claude-code'] || AGENTS.generic).label} (hooks)` : null,
       calls: s.calls.length, prompts: s.prompts.length,
       failures: s.calls.filter((c) => c.status && c.status !== 'ok').length,
       unanswered: s.calls.filter((c) => !c.status).length,
