@@ -29,11 +29,11 @@ export function parseAnchors(input) {
     if (!t) continue;
     try {
       const a = JSON.parse(t);
-      if (a && a.sealbook_anchor) out.push({ chain: a.chain, seq: a.seq, hash: a.hash });
+      if (a && a.sealbook_anchor) out.push({ chain: a.chain, seq: a.seq, hash: a.hash, ...(a.tsa ? { tsa: a.tsa } : {}) });
     } catch {}
   }
   if (!out.length) {
-    try { const a = JSON.parse(text); if (a.sealbook_anchor) out.push({ chain: a.chain, seq: a.seq, hash: a.hash }); } catch {}
+    try { const a = JSON.parse(text); if (a.sealbook_anchor) out.push({ chain: a.chain, seq: a.seq, hash: a.hash, ...(a.tsa ? { tsa: a.tsa } : {}) }); } catch {}
   }
   return out;
 }

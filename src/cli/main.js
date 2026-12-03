@@ -135,6 +135,16 @@ export async function main(argv) {
       process.stdout.write(`${r.ok ? '✅ 무결성 확인' : '❌ 무결성 실패'} — 기록 ${r.records}개, 체인 ${r.chain || '?'} (${Date.now() - t0}ms)\n`);
       if (r.head) process.stdout.write(`   마지막: #${r.head.seq} ${r.head.hash}\n`);
       for (const a of r.anchors) process.stdout.write(`   앵커 #${a.seq}: ${a.ok ? '일치' : '불일치'}\n`);
+      let tsaBad = false;
+      for (const a of anchors.filter((x) => x.tsa)) {
+        const { parseResponse, verifyReceipt } = await import('../core/tsa.js');
+        const caPem = opts.tsa_ca ? fs.readFileSync(opts.tsa_ca, 'utf8') : undefined;
+        let v;
+        try { v = verifyReceipt(parseResponse(Buffer.from(a.tsa.tsr, 'base64')), { hashHex: a.hash, nonce: a.tsa.nonce, caPem }); } catch (e) { v = { ok: false, checks: { error: e.message } }; }
+        tsaBad = tsaBad || !v.ok;
+        process.stdout.write(`   외부 시각 인증 #${a.seq}: ${v.ok ? '확인' : '실패'} — ${v.genTime || '?'} 이전에 이 기록이 있었다 (${v.tsa || a.tsa.url})${caPem ? '' : ' · TSA 루트 인증서로 확인하려면 --tsa-ca'}\n`);
+      }
+      if (tsaBad) { r.ok = false; }
       if (r.segments > 1) process.stdout.write(`   구간 파일 ${r.segments}개\n`);
       if (r.signing.keys.length) process.stdout.write(`   서명: ${r.signing.signed}개 확인 (키 ${r.signing.keys.map((k) => k.kid).join(', ')})${pubkeys ? ' · 고정한 공개 키로 검증' : ' · 공개 키를 고정하지 않음(--pubkey)'}\n`);
       if (!anchors.length) process.stdout.write('   (앵커 없이 검증: 파일을 통째로 다시 만든 경우는 앵커가 있어야 잡힌다)\n');
@@ -144,9 +154,17 @@ export async function main(argv) {
     }
     case 'anchor': {
       const a = makeAnchor(opts.file || p.log);
-      if (opts.notarize) {
-        const n = getNotary(loadConfig(home, opts.config).notary);
-        a.receipt = await n.stamp(a);
+      const ncfg = opts.tsa ? { type: 'rfc3161', url: opts.tsa } : loadConfig(home, opts.config).notary;
+      if (opts.tsa || opts.notarize) {
+        // only the 32-byte chain hash leaves this machine
+        const r = await getNotary(ncfg).stamp(a, ncfg);
+        a.tsa = { url: r.url, genTime: r.genTime, serial: r.serial, nonce: r.nonce, tsr: r.tsr, tsa: r.verified.tsa };
+        const dir = path.join(home, 'anchors');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, `anchor-${a.seq}.json`), JSON.stringify(a) + '\n');
+        fs.writeFileSync(path.join(dir, `anchor-${a.seq}.tsr`), Buffer.from(r.tsr, 'base64'));
+        process.stderr.write(`외부 시각 인증: ${r.genTime} (${r.verified.tsa || r.url}) · 저장: ${path.join(dir, `anchor-${a.seq}.json`)}\n`);
+        process.stderr.write(`openssl로도 확인할 수 있다: openssl ts -verify -digest ${a.hash} -in ${path.join(dir, `anchor-${a.seq}.tsr`)} -CAfile <TSA 루트 인증서>\n`);
       }
       const line = opts.git ? anchorToTrailer(a) : JSON.stringify(a);
       if (opts.out) fs.appendFileSync(opts.out, line + '\n');

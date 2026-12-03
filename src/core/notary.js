@@ -15,6 +15,19 @@ registry.set('none', {
   async check() { return false; },
 });
 
+registry.set('rfc3161', {
+  name: 'rfc3161',
+  async stamp(anchor, cfg = {}) {
+    if (!cfg.url) throw new Error('notary.url (TSA 주소)이 필요하다');
+    const { requestTimestamp } = await import('./tsa.js');
+    return requestTimestamp(cfg.url, anchor.hash);
+  },
+  async check(anchor, receipt, cfg = {}) {
+    const { parseResponse, verifyReceipt } = await import('./tsa.js');
+    return verifyReceipt(parseResponse(Buffer.from(receipt.tsr, 'base64')), { hashHex: anchor.hash, nonce: receipt.nonce, caPem: cfg.caPem });
+  },
+});
+
 export function registerNotary(impl) { registry.set(impl.name, impl); }
 export function getNotary(cfg = { type: 'none' }) {
   const n = registry.get(cfg.type || 'none');
