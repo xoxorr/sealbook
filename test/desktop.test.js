@@ -80,3 +80,22 @@ test('report lists risky actions', () => {
   assert.match(r.stdout, /외부로 데이터 전송/);
   assert.match(r.stdout, /비밀 파일 접근/);
 });
+
+test('Windows tray script parses and install-app creates the shortcut (windows only)', { skip: process.platform !== 'win32' }, () => {
+  const tray = new URL('../desktop/windows/tray.ps1', import.meta.url);
+  const trayPath = decodeURIComponent(tray.pathname).replace(/^\/([A-Za-z]:)/, '$1');
+  const parse = spawnSync('powershell.exe', ['-NoProfile', '-Command', `$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('${trayPath}', [ref]$null, [ref]$e); if ($e.Count) { $e | ForEach-Object { $_.Message }; exit 1 }`], { encoding: 'utf8' });
+  assert.equal(parse.status, 0, parse.stdout + parse.stderr);
+  const home = tmpHome();
+  const appdata = tmpHome();
+  const dest = path.join(tmpHome(), 'SealBook');
+  const r = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest, '--autostart'], { encoding: 'utf8', env: { ...process.env, APPDATA: appdata } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  for (const f of ['tray.ps1', 'SealBook.vbs', 'SealBook-background.vbs', 'SealBook.ico', 'app/bin/sealbook.js']) assert.ok(fs.existsSync(path.join(dest, f)), f);
+  assert.ok(fs.existsSync(path.join(appdata, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'SealBook.lnk')));
+  assert.ok(fs.existsSync(path.join(appdata, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'SealBook.lnk')));
+  const ico = fs.readFileSync(path.join(dest, 'SealBook.ico'));
+  assert.equal(ico.readUInt16LE(2), 1, 'ICO type');
+  const u = spawnSync(process.execPath, [BIN, 'install-app', '--home', home, '--dest', dest, '--uninstall'], { encoding: 'utf8', env: { ...process.env, APPDATA: appdata } });
+  assert.equal(u.status, 0);
+});

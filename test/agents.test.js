@@ -69,7 +69,7 @@ test('guard blocks Cursor shell payloads and answers in JSON too', () => {
   assert.equal(JSON.parse(r.stdout).permission, 'deny');
 });
 
-test('strong mode: gateway and hooks only talk to a daemon that owns and signs the log', async () => {
+test('strong mode: gateway and hooks only talk to a daemon that owns and signs the log', { skip: process.platform === 'win32' && 'unix socket test (named pipes covered by the same net API)' }, async () => {
   const dHome = tmpHome();
   spawnSync(process.execPath, [BIN, 'keygen', '--home', dHome]);
   const sock = path.join(dHome, 'sb.sock');

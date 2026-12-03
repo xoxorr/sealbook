@@ -19,6 +19,9 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   anchor [--git] [--out f] 마지막 해시만 내보낸다 (내용은 안 나감)
   view [--demo]            브라우저로 보는 화면 (이 컴퓨터 안에서만 열림, --demo는 예시 기록)
   status [--json]          봉인 상태 한 줄 (데스크톱 앱이 쓴다)
+  setup <에이전트|--all> [--apply] [--wrap]   Claude Code·Codex·Gemini CLI·Cursor·Claude Desktop·VS Code 연결
+  daemon [--socket 경로]   별도 계정 기록기 (강한 모드)
+  keygen                   기록 서명 키 만들기 (Ed25519)
   install-app [--autostart] [--uninstall]   더블클릭 앱 + 메뉴 막대(맥)·작업 표시줄(윈도우) 봉인 표시 설치
   timeline | search <q> | show <id|#seq>   사람이 보는 조회 (--session all|<id>, --limit n, --since 날짜)
   report [--format md|html] [--out f] [--anchor a]   사고 분석용 보고서
@@ -193,6 +196,23 @@ export async function main(argv) {
       }
       const url = await ensureViewer(home, { open: !opts.no_open });
       process.stdout.write(`SealBook 화면: ${url}\n(이 컴퓨터 안에서만 열린다. 한 시간 동안 안 보면 저절로 꺼진다)\n`);
+      return 0;
+    }
+    case 'setup': {
+      const { setupAgent, detectAgents, renderPlan, TARGETS } = await import('../setup/setup.js');
+      ensureInit(home, { quiet: true });
+      const asked = opts._.length ? opts._ : opts.all ? detectAgents() : [];
+      if (!asked.length) {
+        const found = detectAgents();
+        process.stdout.write(`연결할 수 있는 에이전트: ${Object.keys(TARGETS).join(', ')}\n이 컴퓨터에서 찾은 것: ${found.join(', ') || '없음'}\n사용법: sealbook setup <에이전트...|--all> [--apply] [--wrap] [--project] [--remove] [--no-hooks] [--no-mcp]\n`);
+        return 0;
+      }
+      for (const a of asked) {
+        const r = setupAgent(home, a, { apply: Boolean(opts.apply), wrap: Boolean(opts.wrap), project: Boolean(opts.project), remove: Boolean(opts.remove), hooks: !opts.no_hooks, mcp: !opts.no_mcp });
+        process.stdout.write(renderPlan(r, opts) + '\n');
+      }
+      if (!opts.apply) process.stdout.write('\n(미리보기다. 실제로 바꾸려면 --apply. 바꾸는 파일은 .bak-sealbook-<시각> 사본이 남는다)\n');
+      else process.stdout.write('\n에이전트를 다시 시작하면 적용된다.\n');
       return 0;
     }
     case 'install-app': {
