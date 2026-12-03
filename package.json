@@ -28,7 +28,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test --test-timeout=30000 test/*.test.js",
+    "test": "node scripts/test.mjs",
     "bench": "node bench/latency.js"
   },
   "keywords": [

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawnSync, spawn } from 'node:child_process';
 import { ChainStore } from '../src/core/store.js';
 import { verifyChain } from '../src/core/verify.js';
@@ -148,7 +149,7 @@ test('garbage inserted in the middle is not excused by a later recovery record',
 test('several processes appending concurrently keep one valid chain', async () => {
   const file = path.join(tmpHome(), 'log', 'chain.jsonl');
   new ChainStore(file).open().close();
-  const script = `import {ChainStore} from ${JSON.stringify(path.join(ROOT, 'src/core/store.js'))};
+  const script = `import {ChainStore} from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'src/core/store.js')).href)};
     const s = new ChainStore(process.env.SB_FILE).open();
     for (let i = 0; i < 50; i++) s.append([{type:'t', id: process.pid + '-' + i, ts: new Date().toISOString(), src:'w'}, {type:'t', id: process.pid + '-' + i + 'b', ts: new Date().toISOString(), src:'w'}]);
     s.close();`;

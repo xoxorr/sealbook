@@ -21,17 +21,24 @@ export function withFileLock(lockPath, fn, { timeoutMs = 10000, staleMs = 10000 
       fs.writeSync(fd, String(process.pid));
       break;
     } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
+      // Windows reports a lock file that is being deleted by another process as EPERM/EACCES/EBUSY: just retry
+      const transient = e.code === 'EPERM' || e.code === 'EACCES' || e.code === 'EBUSY';
+      if (e.code !== 'EEXIST' && !transient) throw e;
+      if (transient) {
+        if (Date.now() - start > timeoutMs) throw new Error('sealbook: timed out waiting for log lock ' + lockPath);
+        sleepMs(1 + Math.floor(Math.random() * 3));
+        continue;
+      }
       try {
         const st = fs.statSync(lockPath);
         const pid = Number(fs.readFileSync(lockPath, 'utf8')) || 0;
         if (Date.now() - st.mtimeMs > staleMs || (pid && !pidAlive(pid))) {
-          fs.unlinkSync(lockPath);
+          try { fs.unlinkSync(lockPath); } catch {}
           continue;
         }
       } catch { /* lock vanished between calls: retry */ }
       if (Date.now() - start > timeoutMs) throw new Error('sealbook: timed out waiting for log lock ' + lockPath);
-      sleepMs(1);
+      sleepMs(1 + Math.floor(Math.random() * 3));
     }
   }
   try {

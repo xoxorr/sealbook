@@ -261,3 +261,12 @@ test('backend that crashes: in-flight calls get an error instead of hanging', as
   await g.close();
   assert.ok(logRecords(home).some((x) => x.type === 'backend.exit'));
 });
+
+test('Windows command-line quoting keeps spaces and quotes intact', async () => {
+  const { winQuote } = await import('../src/gateway/transport.js');
+  assert.equal(winQuote('plain'), 'plain');
+  assert.equal(winQuote('C:\\Program Files\\x\\server.js'), '"C:\\Program Files\\x\\server.js"');
+  assert.equal(winQuote('a "b"'), '"a \\"b\\""');
+  assert.equal(winQuote('C:\\dir with space\\'), '"C:\\dir with space\\\\"');
+  assert.equal(winQuote(''), '""');
+});

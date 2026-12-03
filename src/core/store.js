@@ -183,6 +183,7 @@ export class ChainStore {
         const prevFile = path.basename(this.cur);
         this.useSegment(next);
         if (this.protect && process.platform === 'darwin') spawnSync('chflags', ['uappnd', next]);
+        if (this.protect && process.platform === 'win32') spawnSync('icacls', [next, '/deny', `${process.env.USERDOMAIN}\\${process.env.USERNAME}:(WD,DE)`]);
         size = 0;
         push({ type: 'segment.start', id: newId(), ts: new Date().toISOString(), src: 'sealbook', body: { file: path.basename(next), prev_file: prevFile, chain: this.chainId } });
       }

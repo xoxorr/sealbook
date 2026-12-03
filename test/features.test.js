@@ -2,8 +2,9 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { tmpHome, writeConfig, logRecords, gateway, sleep, FIXTURE, BIN } from './helpers.js';
+import { tmpHome, writeConfig, logRecords, gateway, sleep, FIXTURE, BIN, ROOT } from './helpers.js';
 import { killAll } from './helpers.js';
 after(killAll);
 import { recordHookEvent } from '../src/adapters/claude-hooks.js';
@@ -102,7 +103,7 @@ test('custom exporter plugin loads from a path', () => {
   const home = tmpHome();
   cli(home, 'init');
   const plug = path.join(tmpHome(), 'count.mjs');
-  fs.writeFileSync(plug, `import { buildModel } from ${JSON.stringify(path.resolve('src/exporters/model.js'))};
+  fs.writeFileSync(plug, `import { buildModel } from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'src/exporters/model.js')).href)};
     import fs from 'node:fs';
     export default { name: 'count', async export(file, out) { const m = buildModel(file); fs.writeFileSync(out, String(m.count)); return { summary: 'n=' + m.count }; } };`);
   const out = path.join(tmpHome(), 'n.txt');
@@ -180,4 +181,16 @@ test('guard hook blocks edits to the log and key, allows normal work', () => {
   const r = spawnSync(process.execPath, [BIN, 'guard', '--home', home], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'rm ~/.sealbook/log/chain.jsonl' } }), encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /sealbook/);
+});
+
+test('guard on Windows-style paths: backslashes, case, env vars, ACL commands', () => {
+  const home = 'C:\\Users\\Kim\\.sealbook';
+  const d = (tool_name, tool_input) => guardDecision(home, { tool_name, tool_input });
+  assert.equal(d('Read', { file_path: 'C:\\Users\\Kim\\.sealbook\\key' }).block, true);
+  assert.equal(d('Read', { file_path: 'c:/users/kim/.SEALBOOK/sign.key' }).block, true);
+  assert.equal(d('PowerShell', { command: 'Add-Content $env:USERPROFILE\\.sealbook\\log\\chain.jsonl x' }).block, true);
+  assert.equal(d('PowerShell', { command: 'icacls chain.jsonl /remove:d Kim' }).block, true);
+  assert.equal(d('PowerShell', { command: 'Get-ChildItem C:\\work' }).block, false);
+  const custom = guardDecision('D:\\Records\\audit', { tool_name: 'Edit', tool_input: { file_path: 'd:\\records\\audit\\log\\chain.jsonl' } });
+  assert.equal(custom.block, true, 'custom home names are protected too');
 });

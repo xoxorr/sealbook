@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, loadKey, paths } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { RecordBuilder, extractResources } from '../core/pipeline.js';
@@ -193,6 +194,6 @@ function startDaemonIfDown(home) {
       if (alive) return;
     }
     const bin = new URL('../../bin/sealbook.js', import.meta.url);
-    spawn(process.execPath, [decodeURIComponent(bin.pathname).replace(/^\/([A-Za-z]:)/, '$1'), 'daemon', '--home', home], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    spawn(process.execPath, [fileURLToPath(bin), 'daemon', '--home', home], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }).catch(() => {});
 }

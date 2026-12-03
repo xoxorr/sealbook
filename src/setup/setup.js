@@ -70,7 +70,7 @@ export const TARGETS = {
     detect: () => fs.existsSync(path.join(HOME(), '.claude')),
     hooksFile: (o) => (o.project ? path.join(process.cwd(), '.claude', 'settings.json') : path.join(HOME(), '.claude', 'settings.json')),
     events: { PreToolUse: '*', PostToolUse: '*', UserPromptSubmit: null, SessionStart: null, Stop: null },
-    guardEvent: 'PreToolUse', guardMatcher: 'Bash|Edit|MultiEdit|Write|NotebookEdit|Read',
+    guardEvent: 'PreToolUse', guardMatcher: 'Bash|PowerShell|Edit|MultiEdit|Write|NotebookEdit|Read',
     mcpNote: 'claude mcp add sealbook -s user -- <node> <sealbook.js> serve',
   },
   codex: {

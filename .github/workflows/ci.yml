@@ -26,4 +26,4 @@ jobs:
           ls -la "$out"
       - name: Test
         shell: bash
-        run: node --test --test-timeout=60000 test/*.test.js
+        run: node scripts/test.mjs

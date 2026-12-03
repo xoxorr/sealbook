@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { ChainStore, segmentFiles } from '../src/core/store.js';
 import { verifyChain } from '../src/core/verify.js';
@@ -48,7 +49,7 @@ test('segments: concurrent writers rotate safely', async () => {
   const home = tmpHome();
   const file = path.join(home, 'log', 'chain.jsonl');
   new ChainStore(file).open().close();
-  const script = `import {ChainStore} from ${JSON.stringify(path.join(ROOT, 'src/core/store.js'))};
+  const script = `import {ChainStore} from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'src/core/store.js')).href)};
     const s = new ChainStore(process.env.SB_FILE, { rotate: { max_bytes: 3000 } }).open();
     for (let i = 0; i < 40; i++) s.append([{type:'t', id: process.pid + '-' + i, ts: new Date().toISOString(), src:'w', body: 'y'.repeat(100)}]);
     s.close();`;

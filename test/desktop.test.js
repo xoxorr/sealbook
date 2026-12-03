@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpHome, writeConfig, gateway, FIXTURE, BIN, killAll } from './helpers.js';
 
@@ -83,7 +84,7 @@ test('report lists risky actions', () => {
 
 test('Windows tray script parses and install-app creates the shortcut (windows only)', { skip: process.platform !== 'win32' }, () => {
   const tray = new URL('../desktop/windows/tray.ps1', import.meta.url);
-  const trayPath = decodeURIComponent(tray.pathname).replace(/^\/([A-Za-z]:)/, '$1');
+  const trayPath = fileURLToPath(tray);
   const parse = spawnSync('powershell.exe', ['-NoProfile', '-Command', `$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('${trayPath}', [ref]$null, [ref]$e); if ($e.Count) { $e | ForEach-Object { $_.Message }; exit 1 }`], { encoding: 'utf8' });
   assert.equal(parse.status, 0, parse.stdout + parse.stderr);
   const home = tmpHome();

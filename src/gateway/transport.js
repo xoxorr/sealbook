@@ -20,6 +20,14 @@ export class LineSplitter {
   end() { if (this.buf.trim()) this.onLine(this.buf); this.buf = ''; }
 }
 
+/** Quote one argument for a cmd.exe command line (MSVC argv rules for the program that receives it). */
+export function winQuote(a) {
+  a = String(a);
+  if (a === '') return '""';
+  if (!/[\s"&|<>^()%!,;=]/.test(a)) return a;
+  return '"' + a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1') + '"';
+}
+
 /** A backend MCP server launched as a child process (stdio transport). */
 export class StdioBackend extends EventEmitter {
   constructor(name, spec) {
@@ -31,12 +39,11 @@ export class StdioBackend extends EventEmitter {
 
   start() {
     const { command, args = [], env = {}, cwd } = this.spec;
-    this.child = spawn(command, args, {
-      env: { ...process.env, ...env },
-      cwd: cwd || process.cwd(),
-      stdio: ['pipe', 'pipe', 'inherit'],
-      shell: process.platform === 'win32',
-    });
+    const win = process.platform === 'win32';
+    // On Windows, npx/npm and other .cmd launchers need cmd.exe; quote every argument so paths with spaces survive.
+    this.child = win
+      ? spawn([command, ...args].map(winQuote).join(' '), [], { env: { ...process.env, ...env }, cwd: cwd || process.cwd(), stdio: ['pipe', 'pipe', 'inherit'], shell: true, windowsHide: true })
+      : spawn(command, args, { env: { ...process.env, ...env }, cwd: cwd || process.cwd(), stdio: ['pipe', 'pipe', 'inherit'] });
     this.child.stdout.setEncoding('utf8');
     const sp = new LineSplitter((line) => this.emit('message', line));
     this.child.stdout.on('data', (c) => sp.push(c));
