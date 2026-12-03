@@ -103,7 +103,7 @@ export const BUILTIN_RULES = [
   },
   {
     id: 'secret_assign', label: '비밀값 대입(password=…)', defaultOn: true, group: 3,
-    re: /(?<![A-Za-z0-9_])(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|비밀번호|암호)(\\?["']?\s*[:=]\s*\\?["']?)([^\s"'`,;\\]{4,})/gi,
+    re: /(?<![A-Za-z0-9])(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|비밀번호|암호)(\\?["']?\s*[:=]\s*\\?["']?)([^\s"'`,;\\]{4,})/gi,
   },
   // Korean identifiers
   {

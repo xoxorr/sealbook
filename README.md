@@ -14,6 +14,23 @@
 - **Cheap in tokens.** One optional read-only tool (`sealbook_query`): **+14 tokens** in Claude Code with tool search, +212 tokens with full definitions. Results are short and paged.
 - **Zero runtime dependencies.** Node ≥ 20 built-ins only.
 
+## See what your agent did
+
+```sh
+sealbook view          # opens a local page in your browser (127.0.0.1 only, nothing leaves the machine)
+sealbook view --demo   # look around with sample data first
+```
+
+<p align="center"><img src="assets/view-timeline-en.png" alt="Timeline: user requests and every agent action, masked values shown as lock chips" width="880"></p>
+
+- **Seal status first.** Green seal: every record links from first to last. Broken red seal: the page tells you which record was changed.
+- **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch), with results, durations, touched files and 🔒 masked values.
+- **Network** and **Flow** views show how requests, actions and files connect.
+
+| Network | Flow | Tampered log |
+|---|---|---|
+| <img src="assets/view-network-en.png" width="280"> | <img src="assets/view-flow-en.png" width="280"> | <img src="assets/view-broken-en.png" width="280"> |
+
 > Status: v0.1, not published yet. Commands below use `npx -y sealbook`; until it is on npm, use `node /path/to/sealbook/bin/sealbook.js` instead.
 
 ## 5-minute setup
@@ -69,6 +86,7 @@ For Claude Code, add the hooks in [`examples/claude-code/hooks.example.json`](ex
 ### 4. Look at it
 
 ```sh
+sealbook view                                   # the visual viewer above
 sealbook verify [--anchor "<trailer or file>"]   # integrity
 sealbook timeline | sealbook search <text> | sealbook show <id|#seq>
 sealbook report --format html --out report.html   # forensic report: timeline, integrity, redaction stats
@@ -112,7 +130,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 49 tests (node:test), Node 20 and 24
+npm test          # 52 tests (node:test), Node 20 and 24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

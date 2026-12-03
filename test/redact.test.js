@@ -99,6 +99,8 @@ test('secrets', () => {
   masked('password=hunter2!', 'secret_assign');
   masked('"api_key": "abcd1234"', 'secret_assign');
   masked('비밀번호: qwer1234', 'secret_assign');
+  masked('DB_PASSWORD=hunter2-prod', 'secret_assign');
+  masked('export GITHUB_TOKEN=abcd1234efgh', 'secret_assign');
   masked('Authorization: Bearer abcdefghijklmnop1234', 'bearer');
   masked('postgres://user:s3cret@db:5432/x', 'url_password');
 });

@@ -40,6 +40,7 @@ export function buildModel(file, { session } = {}) {
         id: r.id, seq: r.seq, ts: r.ts, session: r.session, src: r.src, dir: r.dir, server: r.server || (r.src === 'hook' ? 'claude-code' : null),
         name: r.tool || r.method, method: r.method, status: null, dur_ms: null,
         resources: r.resources || [], links: r.links || {},
+        redactions: { ...(r.redactions || {}) }, preview: preview(r), result: null,
       };
       calls.set(r.id, c); s.calls.push(c);
       if (c.links.prompt && prompts.has(c.links.prompt)) prompts.get(c.links.prompt).calls.push(c.id);
@@ -50,10 +51,25 @@ export function buildModel(file, { session } = {}) {
       const c = calls.get(r.links.parent);
       c.status = r.status || (r.type === 'hook.post' ? 'ok' : r.type === 'rpc.error' ? 'error' : null);
       c.dur_ms = r.dur_ms ?? null;
+      c.result = r.id;
+      c.resultSeq = r.seq;
+      for (const [k, v] of Object.entries(r.redactions || {})) c.redactions[k] = (c.redactions[k] || 0) + v;
       for (const res of r.resources || []) { c.resources.push(res); touch(resources, res, c); }
     }
   }
   return { chain, count, first, last, sessions, calls, prompts, resources, redactions };
+}
+
+/** One-line description of what a call asked for (already redacted). */
+function preview(r) {
+  const b = r.body;
+  if (!b && r.body_ref) return String(r.body_ref.head || '').slice(0, 160);
+  if (!b || typeof b !== 'object') return '';
+  const input = r.type === 'hook.pre' ? b.tool_input : b.arguments !== undefined ? b.arguments : b;
+  if (!input || typeof input !== 'object') return String(input ?? '').slice(0, 160);
+  const pick = input.command ?? input.file_path ?? input.path ?? input.url ?? input.uri ?? input.query ?? input.pattern ?? input.text ?? input.description;
+  const out = typeof pick === 'string' ? pick : JSON.stringify(input);
+  return out.replace(/\s+/g, ' ').slice(0, 160);
 }
 
 function touch(resources, res, c) {

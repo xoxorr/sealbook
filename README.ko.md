@@ -14,6 +14,23 @@
 - **토큰을 거의 안 쓴다.** 읽기 전용 조회 도구 1개(끌 수 있음): Claude Code 기본(도구 지연 로딩)에서 **+14토큰**, 정의 전체를 올릴 때 +212토큰.
 - **런타임 의존성 0개.** Node 20 이상 내장 기능만 쓴다.
 
+## AI가 한 일을 눈으로 보기
+
+```sh
+sealbook view          # 브라우저로 여는 화면 (127.0.0.1 전용, 밖으로 아무것도 안 나감)
+sealbook view --demo   # 예시 기록으로 먼저 둘러보기
+```
+
+<p align="center"><img src="assets/view-timeline-ko.png" alt="타임라인: 사용자 요청과 AI의 모든 행동, 가린 값은 자물쇠로 표시" width="880"></p>
+
+- **봉인 상태부터.** 초록 도장이면 기록이 처음부터 끝까지 이어져 있고, 빨간 깨진 도장이면 어느 기록이 바뀌었는지 짚어 준다.
+- **타임라인**은 대화처럼 읽힌다. 내가 시킨 일, 그리고 AI가 한 일(읽기·수정·실행·웹 요청)을 결과·걸린 시간·건드린 파일·🔒 가린 값과 함께 보여 준다.
+- **연결망**과 **작업 흐름**은 요청·행동·파일이 어떻게 이어지는지 보여 준다.
+
+| 연결망 | 작업 흐름 | 변조된 기록 |
+|---|---|---|
+| <img src="assets/view-network-ko.png" width="280"> | <img src="assets/view-flow-ko.png" width="280"> | <img src="assets/view-broken-ko.png" width="280"> |
+
 > 상태: v0.1, 아직 배포 전. 아래 `npx -y sealbook`은 배포 후 기준이고, 지금은 `node /경로/sealbook/bin/sealbook.js`로 바꿔 쓰면 된다.
 
 ## 5분 안에 붙이기
@@ -69,6 +86,7 @@ Claude Code를 쓰면 [`examples/claude-code/hooks.example.json`](examples/claud
 ### 4. 보기
 
 ```sh
+sealbook view                                     # 위의 화면
 sealbook verify [--anchor "<트레일러 또는 파일>"]   # 무결성 검증
 sealbook timeline | sealbook search <검색어> | sealbook show <id|#번호>
 sealbook report --format html --out report.html     # 포렌식 보고서: 타임라인, 무결성, 가림 통계
@@ -112,7 +130,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 49개 (node:test), Node 20·24
+npm test          # 시험 52개 (node:test), Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```

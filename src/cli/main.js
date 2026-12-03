@@ -17,6 +17,7 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   serve [-- <명령> ...]    MCP 관문을 stdio로 실행한다. "-- npx some-mcp" 로 서버 하나를 바로 감쌀 수 있다
   verify [--anchor <앵커>] 해시 체인을 검증한다 (앵커 파일·git log 출력·한 줄 문자열)
   anchor [--git] [--out f] 마지막 해시만 내보낸다 (내용은 안 나감)
+  view [--demo]            브라우저로 보는 화면 (이 컴퓨터 안에서만 열림, --demo는 예시 기록)
   timeline | search <q> | show <id|#seq>   사람이 보는 조회 (--session all|<id>, --limit n, --since 날짜)
   report [--format md|html] [--out f] [--anchor a]   사고 분석용 보고서
   export --to graph|obsidian|<플러그인.js> --out <경로>   내보내기
@@ -124,6 +125,18 @@ export async function main(argv) {
       if (opts.out) fs.appendFileSync(opts.out, line + '\n');
       process.stdout.write(line + '\n');
       return 0;
+    }
+    case 'view': {
+      const { serveViewer } = await import('../view/server.js');
+      let file = opts.file || p.log;
+      if (opts.demo) {
+        const { makeDemo } = await import('../view/demo.js');
+        const d = makeDemo({ tamper: Boolean(opts.tamper), lang: opts.lang === 'en' ? 'en' : 'ko' });
+        file = d.log;
+        process.stdout.write(`예시 기록을 만들었다: ${d.home} (실제 기록과 섞이지 않음)\n`);
+      } else ensureInit(home, { quiet: true });
+      await serveViewer(file, { port: Number(opts.port) || 0, open: !opts.no_open });
+      return new Promise(() => {});
     }
     case 'timeline': case 'search': case 'show': {
       const { humanQuery } = await import('./human.js');

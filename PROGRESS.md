@@ -22,8 +22,10 @@
 - [x] 7. 문서 — README.md, README.ko.md, docs/ARCHITECTURE.md
 - [x] 8. Claude Code 훅 어댑터 + guard 훅 — `src/adapters/*`, `examples/claude-code/hooks.example.json`, test/features.test.js(9)
 
+- [x] 9. 화면 `sealbook view` (+ `--demo`, `--tamper`) — `src/view/*`, test/view.test.js(3)
+
 ## 확인한 것
-- `npm test` 49개 통과: Node 20.19.5, Node 24.22.1.
+- `npm test` 52개 통과: Node 20.19.5, Node 24.22.1.
 - 벤치(Apple M2): 작은 호출 관문 추가 지연 중앙값 0.009ms / p99 0.09ms. 256KB 결과 0.84ms / 1.43ms. sync 모드 약 8.6ms/호출.
 - 조회 도구 토큰(claude -p 실측): 도구 지연 로딩 기본 +14, 전체 정의 +212.
 - 실제 Claude Code 2.1.326: 임시 `--mcp-config --strict-mcp-config`로 관문 경유 도구 호출 성공, 검증 통과, 원본 전화번호 기록 0건.

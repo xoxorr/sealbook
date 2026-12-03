@@ -2,12 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildModel } from './model.js';
 
-/** Node/edge JSON for graph tools (Cytoscape, D3, Gephi via conversion, Obsidian canvas, ...). */
-export default {
-  name: 'graph',
-  description: 'nodes/edges JSON (sealbook-graph/1)',
-  async export(file, out, opts = {}) {
-    const m = buildModel(file, opts);
+/** Build the node/edge document from a model (shared by the exporter and `sealbook view`). */
+export function graphFromModel(m) {
     const nodes = []; const edges = [];
     const servers = new Set();
     for (const s of m.sessions.values()) nodes.push({ id: 'session:' + s.id, type: 'session', label: s.id, start: s.start, end: s.end, client: s.client && s.client.name });
@@ -31,7 +27,16 @@ export default {
     }
     for (const s of servers) nodes.push({ id: 'server:' + s, type: 'server', label: s });
     for (const r of m.resources.values()) nodes.push({ id: 'resource:' + r.ref, type: 'resource', kind: r.kind, label: r.ref });
-    const doc = { schema: 'sealbook-graph/1', chain: m.chain, generated: new Date().toISOString(), note: 'Redacted values stay redacted.', nodes, edges };
+    return { schema: 'sealbook-graph/1', chain: m.chain, generated: new Date().toISOString(), note: 'Redacted values stay redacted.', nodes, edges };
+}
+
+/** Node/edge JSON for graph tools (Cytoscape, D3, Gephi via conversion, Obsidian canvas, ...). */
+export default {
+  name: 'graph',
+  description: 'nodes/edges JSON (sealbook-graph/1)',
+  async export(file, out, opts = {}) {
+    const doc = graphFromModel(buildModel(file, opts));
+    const { nodes, edges } = doc;
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, JSON.stringify(doc, null, 1));
     return { summary: `${out} (노드 ${nodes.length}, 엣지 ${edges.length})`, nodes: nodes.length, edges: edges.length };
