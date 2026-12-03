@@ -3,6 +3,7 @@ import path from 'node:path';
 import { loadConfig, loadKey, paths } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { RecordBuilder, extractResources } from '../core/pipeline.js';
+import { withFileLock } from '../core/lock.js';
 
 /**
  * Second input source: Claude Code hooks. Records UserPromptSubmit / PreToolUse / PostToolUse
@@ -21,7 +22,15 @@ export async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export function recordHookEvent(home, input, { t = Date.now() } = {}) {
+export function recordHookEvent(home, input, opts = {}) {
+  const p = paths(home);
+  fs.mkdirSync(p.state, { recursive: true });
+  const session = 'cc-' + String(input.session_id || 'unknown');
+  // parallel tool calls fire hooks concurrently: serialize per Claude Code session
+  return withFileLock(path.join(p.state, 'hook-' + session.replace(/[^\w.-]/g, '_') + '.lock'), () => recordLocked(home, input, opts));
+}
+
+function recordLocked(home, input, { t = Date.now() } = {}) {
   const p = paths(home);
   const cfg = loadConfig(home);
   const key = loadKey(home);
@@ -71,7 +80,6 @@ export function recordHookEvent(home, input, { t = Date.now() } = {}) {
     if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) { delete st.pre[k]; delete st.preT[k]; }
   }
   if (type === 'hook.post') { delete st.pre[toolKey]; delete st.preT[toolKey]; }
-  fs.mkdirSync(p.state, { recursive: true });
   fs.writeFileSync(stateFile, JSON.stringify(st));
   return sealed;
 }
