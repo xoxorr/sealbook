@@ -10,9 +10,9 @@ export function sha256Hex(data) {
   return createHash('sha256').update(data).digest('hex');
 }
 
-/** Hash of a record = SHA-256 over the JCS canonical form of the record without its `hash` field. */
+/** Hash of a record = SHA-256 over the JCS canonical form of the record without its `hash` and `sig` fields. */
 export function hashRecord(rec) {
-  const { hash, ...rest } = rec;
+  const { hash, sig, ...rest } = rec; // sig signs the hash, so it cannot be part of it
   return sha256Hex(canonicalize(rest));
 }
 

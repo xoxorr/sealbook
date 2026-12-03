@@ -5,6 +5,7 @@ import { RecordBuilder } from './pipeline.js';
 import { paths } from './config.js';
 import { runQuery } from '../query/query.js';
 import { pruneBlobs } from './blobs.js';
+import { storeOptions } from './signing.js';
 
 export const now = () => performance.timeOrigin + performance.now();
 
@@ -92,10 +93,10 @@ if (!isMainThread && workerData && workerData.cfg) {
   const { cfg, home } = workerData;
   const key = Buffer.from(workerData.key, 'hex');
   const p = paths(home);
-  const store = new ChainStore(p.log, {
+  const store = new ChainStore(p.log, storeOptions(cfg, home, {
     fsync: cfg.durability === 'sync' ? 'always' : 'interval',
     fsyncMs: cfg.fsync_ms,
-  }).open();
+  })).open();
   const builder = new RecordBuilder({ cfg, key, home });
   let fsyncTimer = null;
   const scheduleFsync = () => {

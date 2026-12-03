@@ -1,9 +1,20 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { segmentFiles } from './store.js';
+
+/** A chain's base file (chain.jsonl) stands for all of its segments; any other file is read alone. */
+export function filesOf(file) {
+  return path.basename(file) === 'chain.jsonl' ? segmentFiles(file) : [file];
+}
 
 const CHUNK = 1024 * 1024;
 
-/** Iterate raw lines (Buffer without '\n') of a file, front to back, with byte offsets. Sync, constant memory. */
+/** Iterate raw lines (Buffer without '\n') of a chain (all segments) front to back, with file and byte offsets. */
 export function* iterLines(file) {
+  for (const f of filesOf(file)) for (const l of iterFileLines(f)) yield { ...l, file: f };
+}
+
+function* iterFileLines(file) {
   let fd;
   try { fd = fs.openSync(file, 'r'); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
   try {
@@ -35,8 +46,12 @@ export function* iterRecords(file) {
   }
 }
 
-/** Iterate raw line strings back to front (newest first), reading the file in chunks from the end. */
+/** Iterate raw line strings back to front (newest first) across all segments. */
 export function* iterLinesReverse(file) {
+  for (const f of filesOf(file).reverse()) yield* iterFileLinesReverse(f);
+}
+
+function* iterFileLinesReverse(file) {
   let fd;
   try { fd = fs.openSync(file, 'r'); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
   try {

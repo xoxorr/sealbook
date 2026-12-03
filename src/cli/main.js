@@ -102,16 +102,40 @@ export async function main(argv) {
       const { serve } = await import('./serve.js');
       return serve(home, opts);
     }
+    case 'keygen': {
+      const { keygen } = await import('../core/signing.js');
+      ensureInit(home, { quiet: true });
+      const k = keygen(home);
+      const cfgFile = p.config;
+      const c = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+      c.sign = { ...(c.sign || {}), enabled: true };
+      fs.writeFileSync(cfgFile, JSON.stringify(c, null, 2) + '\n');
+      process.stdout.write([
+        `서명 키를 만들고 켰다 (Ed25519, 키 ID ${k.kid})`,
+        `  비밀 키: ${k.keyFile} (권한 600, 기록기만 읽어야 한다)`,
+        `  공개 키: ${k.pubFile}`,
+        `  공개 키 값: ${k.pub}`,
+        '이 공개 키 값을 에이전트가 못 고치는 곳(다른 컴퓨터, 저장소 README 등)에 적어 두고, 검증할 때 고정한다:',
+        '  sealbook verify --pubkey "<공개 키 값>"',
+        '에이전트가 비밀 키를 읽지 못하게 하려면 기록기를 다른 OS 사용자로 돌린다: docs/ARCHITECTURE.md "별도 계정 기록기"',
+        '',
+      ].join('\n'));
+      return 0;
+    }
     case 'verify': {
       const anchors = (opts.anchor || []).flatMap((a) => parseAnchors(a));
       if ((opts.anchor || []).length && !anchors.length) { process.stderr.write('앵커를 읽지 못했다\n'); return 2; }
       const file = opts.file || p.log;
       const t0 = Date.now();
-      const r = verifyChain(file, { anchors });
+      const { readPubkeys } = await import('../core/signing.js');
+      const pubkeys = opts.pubkey ? readPubkeys([].concat(opts.pubkey)) : null;
+      const r = verifyChain(file, { anchors, pubkeys });
       if (opts.json) { process.stdout.write(JSON.stringify(r, null, 2) + '\n'); return r.ok ? 0 : 1; }
       process.stdout.write(`${r.ok ? '✅ 무결성 확인' : '❌ 무결성 실패'} — 기록 ${r.records}개, 체인 ${r.chain || '?'} (${Date.now() - t0}ms)\n`);
       if (r.head) process.stdout.write(`   마지막: #${r.head.seq} ${r.head.hash}\n`);
       for (const a of r.anchors) process.stdout.write(`   앵커 #${a.seq}: ${a.ok ? '일치' : '불일치'}\n`);
+      if (r.segments > 1) process.stdout.write(`   구간 파일 ${r.segments}개\n`);
+      if (r.signing.keys.length) process.stdout.write(`   서명: ${r.signing.signed}개 확인 (키 ${r.signing.keys.map((k) => k.kid).join(', ')})${pubkeys ? ' · 고정한 공개 키로 검증' : ' · 공개 키를 고정하지 않음(--pubkey)'}\n`);
       if (!anchors.length) process.stdout.write('   (앵커 없이 검증: 파일을 통째로 다시 만든 경우는 앵커가 있어야 잡힌다)\n');
       for (const i of r.issues) process.stdout.write(`   - [${i.kind}] ${i.line ? i.line + '번째 줄: ' : ''}${i.message}\n`);
       for (const w of r.warnings) process.stdout.write(`   ! [${w.kind}] ${w.message}\n`);

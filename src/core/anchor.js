@@ -1,12 +1,12 @@
 import fs from 'node:fs';
-import { readTail, readChainId } from './store.js';
+import { readTail, readChainId, segmentFiles } from './store.js';
 
 /**
  * An anchor is the chain head (chain id, seq, hash) exported somewhere the agent cannot rewrite:
  * a git commit message, a file on another disk, a chat message, a notary. It carries no log content.
  */
 export function makeAnchor(file) {
-  const tail = readTail(file);
+  const tail = readTail(segmentFiles(file).at(-1));
   if (!tail || tail.seq < 0) throw new Error('기록이 비어 있다');
   return { sealbook_anchor: 1, chain: readChainId(file), seq: tail.seq, hash: tail.hash, ts: new Date().toISOString() };
 }

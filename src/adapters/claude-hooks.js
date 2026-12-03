@@ -4,6 +4,7 @@ import { loadConfig, loadKey, paths } from '../core/config.js';
 import { ChainStore } from '../core/store.js';
 import { RecordBuilder, extractResources } from '../core/pipeline.js';
 import { withFileLock } from '../core/lock.js';
+import { storeOptions } from '../core/signing.js';
 
 /**
  * Second input source: Claude Code hooks. Records UserPromptSubmit / PreToolUse / PostToolUse
@@ -68,7 +69,7 @@ function recordLocked(home, input, { t = Date.now() } = {}) {
     rec.status = r && typeof r === 'object' && (r.is_error || r.isError || r.interrupted) ? 'tool_error' : 'ok';
     if (st.preT[toolKey]) rec.dur_ms = Math.max(0, t - st.preT[toolKey]);
   }
-  const store = new ChainStore(p.log, { fsync: 'never' }).open();
+  const store = new ChainStore(p.log, storeOptions(cfg, home, { fsync: 'never' })).open();
   const [sealed] = store.append([rec]);
   store.close();
   if (type === 'hook.prompt') st.prompt = sealed.id;

@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { segmentFiles } from '../core/store.js';
 
 const ROOT_CMD = 'su' + 'do'; // admin prefix shown in instructions only; sealbook never runs it
 
@@ -21,8 +24,19 @@ export function protect(p, opts) {
   if (opts.apply) {
     if (process.platform !== 'darwin') lines.push('', '--apply는 macOS(uappnd)에서만 자동 실행한다. 위 명령을 직접 실행할 것.');
     else {
-      const r = spawnSync('chflags', ['uappnd', file]);
-      lines.push('', r.status === 0 ? `적용됨: ${file} (uappnd)` : `실패: ${r.stderr}`);
+      let ok = true;
+      for (const f of segmentFiles(file)) {
+        const r = spawnSync('chflags', ['uappnd', f]);
+        lines.push(r.status === 0 ? `적용됨: ${f} (uappnd)` : `실패: ${f} ${r.stderr}`);
+        ok = ok && r.status === 0;
+      }
+      if (ok) {
+        // new segment files get the same flag automatically
+        const c = JSON.parse(fs.readFileSync(p.config, 'utf8'));
+        c.protect = { ...(c.protect || {}), auto: true };
+        fs.writeFileSync(p.config, JSON.stringify(c, null, 2) + '\n');
+        lines.push('새로 생기는 구간 파일에도 자동으로 적용한다 (config.json "protect.auto")');
+      }
     }
   }
   process.stdout.write(lines.join('\n') + '\n');

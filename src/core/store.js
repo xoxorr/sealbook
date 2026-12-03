@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { sign } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { withFileLock } from './lock.js';
 import { GENESIS_PREV, SCHEMA_VERSION, genesisRecord, hashRecord, newChainId, newId, serializeRecord, sha256Hex } from './record.js';
 
@@ -31,7 +33,7 @@ export function readTail(file) {
         const rec = JSON.parse(buf.subarray(prevNl + 1, lastNl).toString('utf8'));
         if (typeof rec.seq !== 'number' || typeof rec.hash !== 'string') throw new Error('not a record');
         const trailing = lastNl + 1 < buf.length ? tornInfo(buf.subarray(lastNl + 1), size - (buf.length - lastNl - 1)) : null;
-        return { size, seq: rec.seq, hash: rec.hash, torn: trailing, endsWithNewline: !trailing };
+        return { size, seq: rec.seq, hash: rec.hash, type: rec.type, kid: rec.kid, torn: trailing, endsWithNewline: !trailing };
       } catch {
         return slowTail(fd, size);
       }
@@ -49,18 +51,18 @@ function tornInfo(bytes, offset) {
 function slowTail(fd, size) {
   const buf = Buffer.alloc(size);
   fs.readSync(fd, buf, 0, size, 0);
-  let pos = 0; let seq = -1; let hash = null; let validEnd = 0;
+  let pos = 0; let seq = -1; let hash = null; let type = null; let kid = null; let validEnd = 0;
   while (pos < size) {
     let nl = buf.indexOf(0x0a, pos);
     if (nl < 0) break;
     try {
       const rec = JSON.parse(buf.subarray(pos, nl).toString('utf8'));
-      if (typeof rec.seq === 'number' && typeof rec.hash === 'string') { seq = rec.seq; hash = rec.hash; validEnd = nl + 1; }
+      if (typeof rec.seq === 'number' && typeof rec.hash === 'string') { seq = rec.seq; hash = rec.hash; type = rec.type; kid = rec.kid; validEnd = nl + 1; }
     } catch {}
     pos = nl + 1;
   }
   const endsWithNewline = buf[size - 1] === 0x0a;
-  return { size, seq, hash, torn: validEnd < size ? tornInfo(buf.subarray(validEnd), validEnd) : null, endsWithNewline };
+  return { size, seq, hash, type, kid, torn: validEnd < size ? tornInfo(buf.subarray(validEnd), validEnd) : null, endsWithNewline };
 }
 
 export function readChainId(file) {
@@ -76,18 +78,43 @@ export function readChainId(file) {
   } catch { return null; } finally { fs.closeSync(fd); }
 }
 
+const SEG_RE = /^chain(?:-(\d{6}))?\.jsonl$/;
+
+/**
+ * All segment files of a chain, oldest first: chain.jsonl, chain-000001.jsonl, chain-000002.jsonl, ...
+ * A chain is cut into segments so files stay small; seq and prev continue across segments.
+ */
+export function segmentFiles(base) {
+  const dir = path.dirname(base);
+  let names;
+  try { names = fs.readdirSync(dir); } catch { return [base]; }
+  const segs = names.map((n) => [n, SEG_RE.exec(n)]).filter(([, m]) => m).map(([n, m]) => [n, m[1] ? Number(m[1]) : 0]);
+  if (!segs.length) return [base];
+  return segs.sort((a, b) => a[1] - b[1]).map(([n]) => path.join(dir, n));
+}
+const segName = (base, n) => path.join(path.dirname(base), n === 0 ? 'chain.jsonl' : `chain-${String(n).padStart(6, '0')}.jsonl`);
+const segNumber = (file) => { const m = SEG_RE.exec(path.basename(file)); return m && m[1] ? Number(m[1]) : 0; };
+
 /**
  * Append-only, hash-chained JSONL store. Safe for several writer processes:
  * every batch is appended under a lock file after re-reading the tail.
+ * Options:
+ *   rotate.max_bytes  start a new segment file when the current one grows past this size
+ *   protect           on macOS, set the user append-only flag (uappnd) on new segment files
+ *   signer            { key: KeyObject (Ed25519 private), pub: base64 SPKI, kid } — sign every record
  */
 export class ChainStore {
-  constructor(file, { fsync = 'interval', fsyncMs = 1000 } = {}) {
-    this.file = file;
+  constructor(file, { fsync = 'interval', fsyncMs = 1000, rotate = null, protect = false, signer = null } = {}) {
+    this.file = file; // base path (segment 0)
     this.lockFile = file + '.lock';
     this.fsyncMode = fsync; // 'always' | 'interval' | 'never'
     this.fsyncMs = fsyncMs;
-    this.cache = null; // { size, seq, hash }
+    this.maxBytes = rotate && rotate.max_bytes ? rotate.max_bytes : 0;
+    this.protect = protect;
+    this.signer = signer;
+    this.cache = null; // { size, seq, hash, type, kid }
     this.fd = null;
+    this.cur = null;
     this.lastFsync = 0;
     this.dirty = false;
   }
@@ -102,9 +129,27 @@ export class ChainStore {
         fs.appendFileSync(this.file, serializeRecord(g) + '\n');
       }
     });
-    this.fd = fs.openSync(this.file, 'a');
+    this.useSegment(segmentFiles(this.file).at(-1));
     this.chainId = readChainId(this.file);
     return this;
+  }
+
+  useSegment(file) {
+    if (this.fd) { try { this.sync(); } catch {} fs.closeSync(this.fd); }
+    this.cur = file;
+    this.fd = fs.openSync(file, 'a');
+    this.cache = null;
+  }
+
+  seal(r, seq, prev) {
+    r.v = SCHEMA_VERSION;
+    r.seq = seq;
+    r.prev = prev;
+    delete r.hash; delete r.sig;
+    if (this.signer) r.kid = this.signer.kid;
+    r.hash = hashRecord(r);
+    if (this.signer) r.sig = sign(null, Buffer.from(r.hash, 'hex'), this.signer.key).toString('base64');
+    return r;
   }
 
   /** Seal and append records (objects without seq/prev/hash). Returns the sealed records. */
@@ -112,37 +157,44 @@ export class ChainStore {
     if (!records.length) return [];
     if (!this.fd) this.open();
     return withFileLock(this.lockFile, () => {
-      const size = fs.fstatSync(this.fd).size;
-      let tail = this.cache && this.cache.size === size ? this.cache : readTail(this.file);
+      let size = fs.fstatSync(this.fd).size;
+      let tail = this.cache && this.cache.size === size ? this.cache : readTail(this.cur);
+      if (tail.type === 'segment.end') {
+        // another writer rotated: continue in the newest segment
+        this.useSegment(segmentFiles(this.file).at(-1));
+        size = fs.fstatSync(this.fd).size;
+        tail = readTail(this.cur);
+      }
       let out = '';
       const sealed = [];
       let { seq, hash } = tail;
+      const push = (r) => { this.seal(r, ++seq, hash); hash = r.hash; out += serializeRecord(r) + '\n'; sealed.push(r); };
       if (tail.torn) {
         // Never truncate (the file may be append-only). Terminate the torn line and document it.
         if (!tail.endsWithNewline) out += '\n';
-        const rec = {
-          v: SCHEMA_VERSION, type: 'recovery', id: newId(), ts: new Date().toISOString(), src: 'sealbook',
-          body: { torn: tail.torn, note: 'incomplete or corrupt line found at end of log (likely crash); kept as-is' },
-        };
-        rec.seq = seq + 1; rec.prev = hash; rec.hash = hashRecord(rec);
-        seq = rec.seq; hash = rec.hash;
-        out += serializeRecord(rec) + '\n';
-        sealed.push(rec);
+        push({ type: 'recovery', id: newId(), ts: new Date().toISOString(), src: 'sealbook', body: { torn: tail.torn, note: 'incomplete or corrupt line found at end of log (likely crash); kept as-is' } });
       }
-      for (const r of records) {
-        r.v = SCHEMA_VERSION;
-        r.seq = ++seq;
-        r.prev = hash;
-        delete r.hash;
-        r.hash = hashRecord(r);
-        hash = r.hash;
-        out += serializeRecord(r) + '\n';
-        sealed.push(r);
+      if (this.maxBytes && size >= this.maxBytes) {
+        // close this segment and continue the same chain in a new file
+        const next = segName(this.file, segNumber(this.cur) + 1);
+        push({ type: 'segment.end', id: newId(), ts: new Date().toISOString(), src: 'sealbook', body: { file: path.basename(this.cur), next: path.basename(next), bytes: size } });
+        fs.writeSync(this.fd, Buffer.from(out, 'utf8'));
+        out = '';
+        const prevFile = path.basename(this.cur);
+        this.useSegment(next);
+        if (this.protect && process.platform === 'darwin') spawnSync('chflags', ['uappnd', next]);
+        size = 0;
+        push({ type: 'segment.start', id: newId(), ts: new Date().toISOString(), src: 'sealbook', body: { file: path.basename(next), prev_file: prevFile, chain: this.chainId } });
       }
+      if (this.signer && tail.kid !== this.signer.kid && !sealed.some((r) => r.type === 'key.announce')) {
+        push({ type: 'key.announce', id: newId(), ts: new Date().toISOString(), src: 'sealbook', body: { alg: 'ed25519', pub: this.signer.pub, kid: this.signer.kid } });
+      }
+      for (const r of records) push(r);
       const buf = Buffer.from(out, 'utf8');
       fs.writeSync(this.fd, buf);
       this.dirty = true;
-      this.cache = { size: size + buf.length, seq, hash, torn: null };
+      const last = sealed[sealed.length - 1];
+      this.cache = { size: size + buf.length, seq, hash, type: last.type, kid: last.kid, torn: null };
       const now = Date.now();
       if (this.fsyncMode === 'always' || (this.fsyncMode === 'interval' && now - this.lastFsync >= this.fsyncMs)) this.sync();
       return sealed;
@@ -154,7 +206,7 @@ export class ChainStore {
   }
 
   head() {
-    const t = readTail(this.file);
+    const t = readTail(segmentFiles(this.file).at(-1));
     return t ? { chain: this.chainId || readChainId(this.file), seq: t.seq, hash: t.hash } : null;
   }
 

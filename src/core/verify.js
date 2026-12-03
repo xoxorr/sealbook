@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { createPublicKey, createHash, verify as edVerify } from 'node:crypto';
 import { GENESIS_PREV, hashRecord, sha256Hex } from './record.js';
 import { canonicalize } from './canonical.js';
 import { iterLines } from './reader.js';
@@ -9,11 +11,14 @@ import { iterLines } from './reader.js';
  * (seq goes backwards or prev link broken), non-canonical rewrites, and torn tails.
  * With anchors, also detects whole-file rewrites made after the anchor was exported.
  */
-export function verifyChain(file, { anchors = [], maxIssues = 50 } = {}) {
+export function verifyChain(file, { anchors = [], maxIssues = 50, pubkeys = null } = {}) {
   const res = {
     ok: true, file, records: 0, chain: null, first_ts: null, last_ts: null,
-    head: null, issues: [], warnings: [], anchors: [],
+    head: null, issues: [], warnings: [], anchors: [], segments: 0,
+    signing: { keys: [], signed: 0, unsigned_after_key: 0 },
   };
+  let activeKey = null; let activeKid = null; let curFile = null; let prevRec = null;
+  const pinned = pubkeys ? new Set(pubkeys) : null;
   if (!fs.existsSync(file)) {
     res.ok = false;
     res.issues.push({ kind: 'missing', message: '기록 파일이 없다' });
@@ -31,7 +36,15 @@ export function verifyChain(file, { anchors = [], maxIssues = 50 } = {}) {
     if (res.issues.length < maxIssues) res.issues.push({ kind, line: lineNo, message, ...extra });
   };
 
-  for (const { line, terminated } of iterLines(file)) {
+  for (const { line, terminated, file: segFile } of iterLines(file)) {
+    if (segFile !== curFile) {
+      res.segments++;
+      if (curFile !== null && prevRec && !(prevRec.type === 'segment.end' && prevRec.body && prevRec.body.next === path.basename(segFile))) {
+        res.warnings.push({ kind: 'segment', message: `${path.basename(segFile)} 앞 구간이 정상적으로 닫히지 않았다` });
+      }
+      curFile = segFile;
+      lineNo = 0;
+    }
     lineNo++;
     let rec;
     try { rec = JSON.parse(line.toString('utf8')); } catch { rec = null; }
@@ -65,6 +78,30 @@ export function verifyChain(file, { anchors = [], maxIssues = 50 } = {}) {
     } else if (rec.prev !== prevHash) {
       issue('broken-link', `#${rec.seq}의 앞 기록 해시가 맞지 않는다 (앞 기록 변경·교체 의심)`, { seq: rec.seq });
     }
+    // signatures
+    if (rec.type === 'key.announce' && rec.body && rec.body.pub) {
+      try {
+        const k = createPublicKey({ key: Buffer.from(rec.body.pub, 'base64'), format: 'der', type: 'spki' });
+        const kid = createHash('sha256').update(Buffer.from(rec.body.pub, 'base64')).digest('hex').slice(0, 16);
+        if (kid !== rec.body.kid) issue('signature', `#${rec.seq} 서명 키 ID가 공개 키와 맞지 않는다`, { seq: rec.seq });
+        if (pinned && !pinned.has(rec.body.pub)) issue('untrusted-key', `#${rec.seq} 고정해 둔 공개 키가 아닌 키로 바뀌었다 (위조 의심)`, { seq: rec.seq });
+        if (activeKid && activeKid !== kid) res.warnings.push({ kind: 'key-change', message: `#${rec.seq}에서 서명 키가 바뀌었다 (${activeKid} → ${kid})` });
+        activeKey = k; activeKid = kid;
+        res.signing.keys.push({ kid, seq: rec.seq });
+      } catch { issue('signature', `#${rec.seq} 공개 키를 읽을 수 없다`, { seq: rec.seq }); }
+    }
+    if (activeKey) {
+      if (!rec.sig) { res.signing.unsigned_after_key++; issue('unsigned', `#${rec.seq} 서명이 없다 (키를 가진 기록기가 쓰지 않은 기록, 덧붙이기 위조 의심)`, { seq: rec.seq }); }
+      else if (rec.kid !== activeKid) issue('signature', `#${rec.seq} 현재 서명 키가 아닌 키로 서명됐다`, { seq: rec.seq });
+      else {
+        let ok = false;
+        try { ok = edVerify(null, Buffer.from(rec.hash, 'hex'), activeKey, Buffer.from(rec.sig, 'base64')); } catch {}
+        if (ok) res.signing.signed++; else issue('bad-signature', `#${rec.seq} 서명이 맞지 않는다`, { seq: rec.seq });
+      }
+    } else if (pinned && rec.seq > 0 && rec.type !== 'genesis') {
+      // a pinned key is expected but no announce yet: tolerated only for records before signing started
+    }
+    prevRec = rec;
     const a = anchorBySeq.get(rec.seq);
     if (a && (!a.chain || a.chain === res.chain)) {
       a.matched = true;

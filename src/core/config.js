@@ -15,6 +15,10 @@ export const DEFAULTS = {
   redact: { enabled: true, rules: {}, custom: [], allow: ['git@github.com', 'git@gitlab.com', 'noreply@github.com'], secret_keys: true },
   notary: { type: 'none' },
   detect: { enabled: true, disable: [], custom: [] },
+  rotate: { max_bytes: 64 * 1024 * 1024 },
+  sign: { enabled: false },
+  protect: { auto: false },
+  daemon: { socket: null },
 };
 
 export function resolveHome(home) {
