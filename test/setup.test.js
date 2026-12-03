@@ -83,3 +83,18 @@ test('setup: wired hook command actually records', () => {
   const log = fs.readFileSync(path.join(h, '.sealbook', 'log', 'chain.jsonl'), 'utf8');
   assert.match(log, /"session":"gm-q"/);
 });
+
+test('setup works when the user folder has Korean letters and spaces (C:\\Users\\홍 길동)', () => {
+  const h = path.join(tmpHome(), '홍 길동');
+  fs.mkdirSync(path.join(h, '.claude'), { recursive: true });
+  const r = sb(h, 'claude-code', '--apply');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(fs.existsSync(path.join(h, '.sealbook', 'runtime', 'bin', 'sealbook.js')));
+  assert.match(r.stdout, /claude mcp add sealbook -s user -- /, 'prints a ready-to-paste MCP command');
+  const again = sb(h, 'claude-code', '--apply');
+  assert.equal(again.status, 0, 'runtime is replaced cleanly on a second run');
+  const cmd = J(path.join(h, '.claude', 'settings.json')).hooks.UserPromptSubmit[0].hooks[0].command;
+  const run = spawnSync(cmd, { shell: true, timeout: 30000, input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'kr', prompt: '안녕' }), encoding: 'utf8', env: { ...process.env, HOME: h, USERPROFILE: h } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(fs.readFileSync(path.join(h, '.sealbook', 'log', 'chain.jsonl'), 'utf8'), /"session":"cc-kr"/);
+});

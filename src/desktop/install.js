@@ -3,15 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyTree, removeTree } from '../core/fsutil.js';
 import { VERSION } from '../core/record.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 /** Copy the sealbook runtime (bin, src, package.json) somewhere self-contained. */
 function copyRuntime(dest) {
-  fs.rmSync(dest, { recursive: true, force: true });
+  removeTree(dest);
   fs.mkdirSync(dest, { recursive: true });
-  for (const x of ['bin', 'src', 'package.json']) fs.cpSync(path.join(ROOT, x), path.join(dest, x), { recursive: true });
+  for (const x of ['bin', 'src', 'package.json']) copyTree(path.join(ROOT, x), path.join(dest, x));
   return path.join(dest, 'bin', 'sealbook.js');
 }
 
@@ -41,7 +42,7 @@ function run(cmd, args) {
 
 function macIcns(resDir) {
   const set = path.join(os.tmpdir(), `sealbook-${process.pid}.iconset`);
-  fs.rmSync(set, { recursive: true, force: true });
+  removeTree(set);
   fs.mkdirSync(set);
   const src = path.join(ROOT, 'assets', 'logo.png');
   for (const s of [16, 32, 128, 256, 512]) {
@@ -49,19 +50,19 @@ function macIcns(resDir) {
     run('sips', ['-z', String(s * 2), String(s * 2), src, '--out', path.join(set, `icon_${s}x${s}@2x.png`)]);
   }
   run('iconutil', ['-c', 'icns', set, '-o', path.join(resDir, 'SealBook.icns')]);
-  fs.rmSync(set, { recursive: true, force: true });
+  removeTree(set);
 }
 
 export function installMac({ home, dest, uninstall }) {
   const app = dest || path.join(os.homedir(), 'Applications', 'SealBook.app');
   if (uninstall) {
     spawnSync('pkill', ['-f', path.join(app, 'Contents', 'MacOS', 'SealBook')]);
-    fs.rmSync(app, { recursive: true, force: true });
+    removeTree(app);
     return [`지웠다: ${app}`, '(로그인 항목으로 켜 두었다면 시스템 설정 > 일반 > 로그인 항목에서도 빠진다)'];
   }
   const macos = path.join(app, 'Contents', 'MacOS');
   const res = path.join(app, 'Contents', 'Resources');
-  fs.rmSync(app, { recursive: true, force: true });
+  removeTree(app);
   fs.mkdirSync(macos, { recursive: true });
   fs.mkdirSync(res, { recursive: true });
   const prebuilt = path.join(ROOT, 'desktop', 'macos', 'bin', 'SealBook');
@@ -101,8 +102,8 @@ export function installWindows({ home, dest, autostart, uninstall }) {
   const startMenu = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'SealBook.lnk');
   const startup = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'SealBook.lnk');
   if (uninstall) {
-    for (const f of [startMenu, startup]) fs.rmSync(f, { force: true });
-    fs.rmSync(base, { recursive: true, force: true });
+    for (const f of [startMenu, startup]) removeTree(f);
+    removeTree(base);
     return [`지웠다: ${base} 와 시작 메뉴 바로 가기`];
   }
   fs.mkdirSync(base, { recursive: true });

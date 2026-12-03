@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { copyTree, removeTree } from '../core/fsutil.js';
 import { loadConfig, paths } from '../core/config.js';
 import { defaultSocket } from '../daemon/daemon.js';
 
@@ -20,11 +21,11 @@ const MARK = 'sealbook';
 export function installRuntime(home) {
   const dest = path.join(home, 'runtime');
   const tmp = dest + '.tmp-' + process.pid;
-  fs.rmSync(tmp, { recursive: true, force: true });
+  removeTree(tmp);
   fs.mkdirSync(tmp, { recursive: true });
-  for (const x of ['bin', 'src', 'package.json']) fs.cpSync(path.join(ROOT, x), path.join(tmp, x), { recursive: true });
-  if (fs.existsSync(path.join(ROOT, 'native', 'bin'))) fs.cpSync(path.join(ROOT, 'native', 'bin'), path.join(tmp, 'native', 'bin'), { recursive: true });
-  fs.rmSync(dest, { recursive: true, force: true });
+  for (const x of ['bin', 'src', 'package.json']) copyTree(path.join(ROOT, x), path.join(tmp, x));
+  if (fs.existsSync(path.join(ROOT, 'native', 'bin'))) copyTree(path.join(ROOT, 'native', 'bin'), path.join(tmp, 'native', 'bin'));
+  removeTree(dest);
   fs.renameSync(tmp, dest);
   return path.join(dest, 'bin', 'sealbook.js');
 }
@@ -249,7 +250,8 @@ export function setupAgent(home, agent, opts = {}) {
       done.push({ file: c.file, backup: backupAndWrite(c.file, content) });
     }
   }
-  return { agent, label: t.label, experimental: t.experimental, mcpNote: t.mcpNote, changes: real, done };
+  const mcpNote = t.mcpNote ? `claude mcp add sealbook -s user -- ${[cmds.mcp.command, ...cmds.mcp.args].map(q).join(' ')}` : null;
+  return { agent, label: t.label, experimental: t.experimental, mcpNote, changes: real, done };
 }
 
 export function detectAgents() {
