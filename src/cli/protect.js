@@ -28,7 +28,7 @@ export function protect(p, opts) {
   } else {
     lines.push('  이 OS에서는 자동 안내가 없다. 파일 권한/ACL로 덧붙이기만 허용하도록 설정할 것.');
   }
-  lines.push('', '주의: 보호 중에는 기록 파일을 지우거나 옮길 수 없다(정리 전 해제 필요).', 'Claude Code 훅 예시(guard)를 같이 쓰면 에이전트가 해제 명령을 실행하는 것도 막는다: examples/claude-code/settings.json');
+  lines.push('', '주의: 보호 중에는 기록 파일을 지우거나 옮길 수 없다(정리 전 해제 필요).', '에이전트 훅(guard)을 같이 쓰면 에이전트가 해제 명령을 실행하는 것도 막는다: sealbook setup <에이전트> --apply');
   if (opts.apply) {
     if (process.platform !== 'darwin' && process.platform !== 'win32') lines.push('', '--apply는 macOS·Windows에서만 자동 실행한다. 위 명령을 직접 실행할 것.');
     else {

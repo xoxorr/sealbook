@@ -189,8 +189,11 @@ test('guard on Windows-style paths: backslashes, case, env vars, ACL commands', 
   assert.equal(d('Read', { file_path: 'C:\\Users\\Kim\\.sealbook\\key' }).block, true);
   assert.equal(d('Read', { file_path: 'c:/users/kim/.SEALBOOK/sign.key' }).block, true);
   assert.equal(d('PowerShell', { command: 'Add-Content $env:USERPROFILE\\.sealbook\\log\\chain.jsonl x' }).block, true);
-  assert.equal(d('PowerShell', { command: 'icacls chain.jsonl /remove:d Kim' }).block, true);
+  assert.equal(d('PowerShell', { command: 'icacls C:\\Users\\Kim\\.sealbook\\log\\chain.jsonl /remove:d Kim' }).block, true);
+  assert.equal(d('PowerShell', { command: 'icacls C:\\work\\build /grant Kim:F' }).block, false, 'ordinary ACL work is allowed');
+  assert.equal(d('Bash', { command: 'echo x >> /c/Users/Kim/.sealbook/log/chain.jsonl' }).block, true, 'Git Bash paths');
   assert.equal(d('PowerShell', { command: 'Get-ChildItem C:\\work' }).block, false);
   const custom = guardDecision('D:\\Records\\audit', { tool_name: 'Edit', tool_input: { file_path: 'd:\\records\\audit\\log\\chain.jsonl' } });
   assert.equal(custom.block, true, 'custom home names are protected too');
+  assert.equal(guardDecision('D:\\Records\\audit', { tool_name: 'Bash', tool_input: { command: 'truncate -s0 /d/Records/audit/log/chain.jsonl' } }).block, true, 'Git Bash /d/... form of a custom home');
 });

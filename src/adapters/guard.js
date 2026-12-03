@@ -17,13 +17,18 @@ export function guardDecision(home, input) {
   // compare paths case-insensitively with forward slashes (Windows backslashes, JSON-escaped or not)
   const norm = (s) => String(s).replace(/\\\\/g, '/').replace(/\\/g, '/').toLowerCase();
   const rel = path.relative(os.homedir(), home);
-  const needles = new Set([home, real, home.replace(os.homedir(), '~'), '~/' + rel, '$home/' + rel, '%userprofile%/' + rel, '$env:userprofile/' + rel, '.sealbook', 'sealbook_home'].map(norm));
+  // Git Bash / MSYS write C:\Users\x as /c/Users/x
+  const msys = (p) => String(p).replace(/^([A-Za-z]):[\\/]/, (m, d) => '/' + d.toLowerCase() + '/');
+  const needles = new Set([home, real, msys(home), msys(real), home.replace(os.homedir(), '~'), '~/' + rel, '$home/' + rel, '%userprofile%/' + rel, '$env:userprofile/' + rel, '.sealbook', 'sealbook_home'].map(norm));
   const text = norm(JSON.stringify(ti));
   const cmd = typeof ti.command === 'string' ? ti.command : '';
-  if (/\bchflags\b[^\n]*\bno(u|s)?appnd\b|\bchattr\b[^\n]*\s-[a-z]*a|\bicacls\b[^\n]*\/(remove|reset|grant|setowner)|\bSet-Acl\b|\btakeown\b/i.test(cmd)) {
+  const hit = [...needles].some((n) => n && text.includes(n));
+  // removing the append-only flag is blocked outright (rare and only meaningful for protected files);
+  // ACL changes are everyday Windows admin work, so they are blocked only when they point at SealBook's files
+  if (/\bchflags\b[^\n]*\bno(u|s)?appnd\b|\bchattr\b[^\n]*\s-[a-z]*a/i.test(cmd)
+    || (hit && /\bicacls\b|\bSet-Acl\b|\btakeown\b|\battrib\b/i.test(cmd))) {
     return { block: true, reason: 'sealbook: 기록 보호(append-only·권한)를 푸는 명령은 막혀 있다' };
   }
-  const hit = [...needles].some((n) => n && text.includes(n));
   if (!hit) return { block: false };
   const readOnly = /^(Read|Grep|Glob|LS|read_file|read_many_files|glob|search_file_content|list_directory)$/.test(tool) || (!tool && !ti.command && input.hook_event_name === 'beforeReadFile');
   const targetsKey = [path.join(home, 'key'), path.join(real, 'key'), path.join(home, 'sign.key')].some((k) => text.includes(norm(k))) || /\.sealbook\/(sign\.)?key\b/.test(text);
