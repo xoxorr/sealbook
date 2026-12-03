@@ -1,4 +1,4 @@
-# SealBook tray app for Windows (PowerShell 5.1+, built into Windows 10/11).
+﻿# SealBook tray app for Windows (PowerShell 5.1+, built into Windows 10/11).
 # Started hidden by launcher.vbs. Shows a wax-seal icon in the notification area:
 # green = hash chain verifies, red (+ balloon) = broken. Double-click or "Open viewer" opens the local viewer.
 # It only runs the local sealbook CLI (status --json / view); it never touches the log itself.
@@ -69,6 +69,16 @@ function New-SealIcon($state) {
   $g.Dispose()
   return [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
 }
+# Start the background recorder for fast hooks (native forwarder) if it is not running yet.
+try {
+  $dpsi = New-Object System.Diagnostics.ProcessStartInfo
+  $dpsi.FileName = $Node
+  $dpsi.Arguments = ArgLine @('daemon')
+  $dpsi.UseShellExecute = $false
+  $dpsi.CreateNoWindow = $true
+  [void][System.Diagnostics.Process]::Start($dpsi)
+} catch {}
+
 $icons = @{ 'ok' = (New-SealIcon $true); 'bad' = (New-SealIcon $false); 'unknown' = (New-SealIcon $null) }
 
 $tray = New-Object System.Windows.Forms.NotifyIcon

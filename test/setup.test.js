@@ -15,7 +15,7 @@ function fakeHome() {
   fs.writeFileSync(path.join(h, '.gemini', 'settings.json'), JSON.stringify({ mcpServers: { search: { command: 'srv' } } }));
   return h;
 }
-const sb = (h, ...a) => spawnSync(process.execPath, [BIN, 'setup', ...a, '--home', path.join(h, '.sealbook')], { encoding: 'utf8', env: { ...process.env, HOME: h, USERPROFILE: h } });
+const sb = (h, ...a) => spawnSync(process.execPath, [BIN, 'setup', ...a, '--home', path.join(h, '.sealbook')], { encoding: 'utf8', timeout: 30000, env: { ...process.env, HOME: h, USERPROFILE: h } });
 const J = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 test('setup: dry run changes nothing', () => {
@@ -77,7 +77,7 @@ test('setup: wired hook command actually records', () => {
   sb(h, 'gemini', '--apply', '--no-mcp');
   const gm = J(path.join(h, '.gemini', 'settings.json'));
   const cmd = gm.hooks.BeforeTool.find((g) => g.hooks[0].command.includes('--agent gemini')).hooks[0].command;
-  const r = spawnSync(cmd, { shell: true, input: JSON.stringify({ hook_event_name: 'BeforeTool', session_id: 'q', tool_name: 'run_shell_command', tool_input: { command: 'ls' } }), encoding: 'utf8', env: { ...process.env, HOME: h } });
+  const r = spawnSync(cmd, { shell: true, timeout: 30000, input: JSON.stringify({ hook_event_name: 'BeforeTool', session_id: 'q', tool_name: 'run_shell_command', tool_input: { command: 'ls' } }), encoding: 'utf8', env: { ...process.env, HOME: h } });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, '{}');
   const log = fs.readFileSync(path.join(h, '.sealbook', 'log', 'chain.jsonl'), 'utf8');

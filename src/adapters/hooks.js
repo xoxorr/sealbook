@@ -185,6 +185,9 @@ export async function hook(home, opts = {}) {
 
 /** Used on the slow path (native forwarder could not reach a recorder): start one for the next events. */
 function startDaemonIfDown(home) {
+  // On Windows a detached child inherits the hook's stdout pipe and the agent would wait on it;
+  // there the tray app (or `sealbook daemon`) starts the recorder instead.
+  if (process.platform === 'win32') return;
   import('node:child_process').then(async ({ spawn }) => {
     const { defaultSocket } = await import('../daemon/daemon.js');
     const sock = defaultSocket(home);

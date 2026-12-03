@@ -66,7 +66,9 @@ export function parseResponse(buf) {
 export function verifyReceipt(parsed, { hashHex, nonce, caPem } = {}) {
   const res = { ok: false, genTime: parsed.genTime, checks: {} };
   res.checks.imprint = parsed.hashAlg === OID_SHA256 && parsed.hashedMessage === hashHex;
-  res.checks.nonce = nonce ? parsed.nonce === nonce : null;
+  // compare as numbers: DER may add or drop a leading zero byte
+  const nz = (h) => String(h || '').toLowerCase().replace(/^0+/, '') || '0';
+  res.checks.nonce = nonce ? nz(parsed.nonce) === nz(nonce) : null;
   const si = parsed.signerInfo.children;
   const digestAlg = DIGESTS[oidString(si[2].children[0])] || 'sha256';
   const signedAttrs = si.find((c) => c.tag === 0xa0);
