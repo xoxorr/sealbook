@@ -12,7 +12,7 @@ export function graphFromModel(m) {
       edges.push({ source: 'session:' + p.session, target: 'prompt:' + p.id, type: 'contains' });
     }
     for (const c of m.calls.values()) {
-      nodes.push({ id: 'call:' + c.id, type: 'call', label: c.name, server: c.server, status: c.status, dur_ms: c.dur_ms, ts: c.ts, seq: c.seq, src: c.src });
+      nodes.push({ id: 'call:' + c.id, type: 'call', label: c.name, server: c.server, status: c.status, dur_ms: c.dur_ms, ts: c.ts, seq: c.seq, src: c.src, risk: (c.alerts || []).some((a) => a.severity === 'high') ? 'high' : (c.alerts || []).length ? 'medium' : undefined });
       edges.push({ source: 'session:' + c.session, target: 'call:' + c.id, type: 'contains' });
       if (c.server) { servers.add(c.server); edges.push({ source: 'call:' + c.id, target: 'server:' + c.server, type: 'served_by' }); }
       if (c.links.follows && m.calls.has(c.links.follows)) edges.push({ source: 'call:' + c.links.follows, target: 'call:' + c.id, type: 'follows' });

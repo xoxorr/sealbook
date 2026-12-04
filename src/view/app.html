@@ -75,7 +75,7 @@ h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .st.none{background:#FCF3E0;color:#8A5A12}
 .empty{max-width:560px;margin:60px auto;text-align:center;color:var(--ink2)}
 .empty code{background:var(--chip);padding:2px 6px;border-radius:6px}
-#net{width:100%;height:calc(100vh - 56px - 58px);display:block;background:radial-gradient(circle at 50% 40%,#FFFDF7,#F3ECDB)}
+#net{width:100%;height:calc(100vh - 56px - 62px);display:block;cursor:grab}
 .legend{position:absolute;right:24px;top:76px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px}
 .legend div{display:flex;align-items:center;gap:6px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -165,7 +165,7 @@ const T = {
     detail:'상세',linked:'연결된 기록',body:'내용',redNote:'🔒 표시는 쓰기 전에 가린 값입니다. 원문은 복원되지 않으며, 같은 값은 같은 표시로 이어집니다.',
     reload:'새로고침',tooMany:'호출이 많아 이 세션만 표시합니다.',lg:{session:'세션',prompt:'사용자 요청',ok:'성공한 행동',err:'실패',none:'결과 없음',resource:'파일·주소',server:'도구 서버'},
     k:{seq:'번호',ts:'시각',type:'종류',src:'입력원',session:'세션',server:'서버',tool:'도구',method:'메서드',status:'결과',dur_ms:'걸린 시간(ms)',hash:'해시',prev:'앞 해시',resources:'건드린 대상',redactions:'가림'},
-    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',projects:'프로젝트',noFiles:'바꾼 파일 없음',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
+    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',projects:'프로젝트',net3dHelp:'끌어서 돌리기 · 휠로 확대 · 더블클릭으로 자동 회전 켜고 끄기 · 점을 누르면 상세',noFiles:'바꾼 파일 없음',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
   en: {intact:'Seal intact',intactSub:'All {n} records link from first to last. Nothing was edited or removed.',broken:'Seal broken',brokenSub:'Someone edited or removed records. See where below.',
     records:'Records',sessions:'Sessions',calls:'Agent actions',hidden:'Masked values',redacted:'Masked personal data & secrets',noneRed:'Nothing masked',sess:'Sessions',
     timeline:'Timeline',network:'Network',flow:'Flow',all:'All',fail:'Failed',writes:'File changes',noResult:'No result / blocked',withRed:'Has personal data',
@@ -174,7 +174,7 @@ const T = {
     detail:'Detail',linked:'Linked records',body:'Content',redNote:'🔒 marks values masked before writing. Originals cannot be recovered; equal values share the same mark.',
     reload:'Reload',tooMany:'Many calls: showing this session only.',lg:{session:'Session',prompt:'User request',ok:'Action ok',err:'Failed',none:'No result',resource:'File / URL',server:'Tool server'},
     k:{seq:'#',ts:'Time',type:'Type',src:'Source',session:'Session',server:'Server',tool:'Tool',method:'Method',status:'Status',dur_ms:'Duration (ms)',hash:'Hash',prev:'Prev hash',resources:'Touched',redactions:'Masked'},
-    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',projects:'Projects',noFiles:'No files changed',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
+    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',projects:'Projects',net3dHelp:'Drag to rotate · wheel to zoom · double-click toggles auto-spin · click a dot for details',noFiles:'No files changed',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
 };
 const qlang = new URLSearchParams(location.search).get('lang');
 let lang = qlang === 'en' || qlang === 'ko' ? qlang : (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
@@ -329,66 +329,132 @@ function renderFlow(v) {
   }
 }
 
-// --- network view: small force-directed layout, no libraries ---
-const NCOL = { session: '#13261F', prompt: '#3E5148', ok: '#2F6B53', err: '#A8281E', none: '#B7791F', resource: '#C9B48A', server: '#5B6F8A' };
+// --- network view: 3D force layout drawn on a canvas (no libraries). Drag to rotate, wheel to zoom, click a node. ---
+const NCOL = { session: '#13261F', prompt: '#3E5148', ok: '#2F6B53', err: '#A8281E', none: '#B7791F', resource: '#B8A070', server: '#5B6F8A' };
+let NET = null; // running animation state
+function stopNetwork() { if (NET) { cancelAnimationFrame(NET.raf); NET.ro && NET.ro.disconnect(); NET = null; } }
 function renderNetwork(v) {
+  stopNetwork();
   const g = S.graph;
   const prompted = new Set(g.edges.filter((e) => e.type === 'triggered').map((e) => e.target));
-  const keepNode = (n) => n.type !== 'server';
-  const keepEdge = (e) => e.type !== 'served_by' && !(e.type === 'contains' && prompted.has(e.target));
-  g.nodes = g.nodes.filter(keepNode); g.edges = g.edges.filter(keepEdge);
-  const nodes = g.nodes.map((n) => ({ ...n, x: Math.random() * 800 - 400, y: Math.random() * 600 - 300, vx: 0, vy: 0 }));
+  const nodes = g.nodes.filter((n) => n.type !== 'server').map((n) => ({ ...n, x: (Math.random() - 0.5) * 300, y: (Math.random() - 0.5) * 300, z: (Math.random() - 0.5) * 300, vx: 0, vy: 0, vz: 0 }));
   const idx = new Map(nodes.map((n, i) => [n.id, i]));
-  const edges = g.edges.filter((e) => idx.has(e.source) && idx.has(e.target)).map((e) => ({ ...e, s: idx.get(e.source), t: idx.get(e.target) }));
+  const edges = g.edges.filter((e) => e.type !== 'served_by' && !(e.type === 'contains' && prompted.has(e.target)) && idx.has(e.source) && idx.has(e.target)).map((e) => ({ ...e, s: idx.get(e.source), t: idx.get(e.target) }));
   const N = nodes.length;
-  for (let it = 0; it < 320; it++) {
-    const k = 1 - it / 320;
+  // 3D force layout, computed up front
+  for (let it = 0; it < 260; it++) {
+    const k = 1 - it / 260;
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-      const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy + 0.01;
-      if (d2 > 90000) continue; const f = 1800 / d2; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+      const p = nodes[i], q = nodes[j]; const dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z; const d2 = dx * dx + dy * dy + dz * dz + 0.01;
+      if (d2 > 160000) continue; const f = 2600 / d2; p.vx += dx * f; p.vy += dy * f; p.vz += dz * f; q.vx -= dx * f; q.vy -= dy * f; q.vz -= dz * f;
     }
     for (const e of edges) {
-      const a = nodes[e.s], b = nodes[e.t]; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.sqrt(dx * dx + dy * dy) + 0.01;
-      const want = e.type === 'contains' ? 130 : e.type === 'touches' ? 80 : e.type === 'triggered' ? 90 : 70; const f = (d - want) * 0.02;
-      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+      const p = nodes[e.s], q = nodes[e.t]; const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z; const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 0.01;
+      const want = e.type === 'contains' ? 120 : e.type === 'touches' ? 80 : e.type === 'triggered' ? 90 : 65; const f = (d - want) * 0.025;
+      p.vx += dx / d * f; p.vy += dy / d * f; p.vz += dz / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f; q.vz -= dz / d * f;
     }
-    for (const n of nodes) { n.vx -= n.x * 0.004; n.vy -= n.y * 0.004; n.x += Math.max(-30, Math.min(30, n.vx)) * k; n.y += Math.max(-30, Math.min(30, n.vy)) * k; n.vx *= 0.55; n.vy *= 0.55; }
+    for (const n of nodes) { n.vx -= n.x * 0.005; n.vy -= n.y * 0.005; n.vz -= n.z * 0.005; for (const a of ['x', 'y', 'z']) { n[a] += Math.max(-30, Math.min(30, n['v' + a])) * k; n['v' + a] *= 0.55; } }
   }
-  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
-  const pad = 60; let vb = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + pad * 2, Math.max(...ys) - Math.min(...ys) + pad * 2];
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg'); svg.id = 'net'; svg.setAttribute('viewBox', vb.join(' '));
-  const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
-  const ge = mk('g', {}), gn = mk('g', {});
-  for (const e of edges) {
-    const a = nodes[e.s], b = nodes[e.t];
-    ge.append(mk('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: e.type === 'touches' ? '#C9B48A' : e.type === 'follows' ? '#2F6B53AA' : e.type === 'caused' ? '#A8281E99' : e.type === 'triggered' ? '#3E514855' : '#13261F33', 'stroke-width': e.type === 'follows' ? 2.4 : 1.3, 'stroke-dasharray': e.type === 'touches' ? '4 3' : '' }));
-  }
-  for (const n of nodes) {
-    const kind = n.type === 'call' ? (!n.status ? 'none' : n.status === 'ok' ? 'ok' : 'err') : n.type;
-    const r = n.type === 'session' ? 18 : n.type === 'call' ? 10 : n.type === 'prompt' ? 13 : 7;
-    const grp = mk('g', { transform: `translate(${n.x},${n.y})`, style: 'cursor:pointer' });
-    const shape = n.type === 'resource' ? mk('rect', { x: -r, y: -r, width: r * 2, height: r * 2, rx: 2, fill: NCOL.resource, stroke: '#fff', 'stroke-width': 1.5 }) : mk('circle', { r, fill: NCOL[kind] || '#888', stroke: '#fff', 'stroke-width': 2 });
-    const title = mk('title', {}); title.textContent = (n.type === 'call' ? n.label + ' · ' + (n.status || t('none')) : n.label || n.id);
-    grp.append(shape, title);
-    if (n.type === 'call') { const tx = mk('text', { x: 0, y: 4, 'font-size': 10, 'text-anchor': 'middle' }); tx.textContent = icon(n.label); grp.append(tx); const lb = mk('text', { x: r + 4, y: 4, 'font-size': 10.5, fill: '#13261F', 'font-weight': 600 }); lb.textContent = n.label; grp.append(lb); }
-    if (n.type !== 'call') { const tx = mk('text', { x: r + 4, y: 4, 'font-size': 11, fill: '#3E5148' }); tx.textContent = n.type === 'resource' ? base(n.label) : String(n.label || '').slice(0, 28); grp.append(tx); }
-    if (n.type === 'call') grp.addEventListener('click', () => openDetail(n.id.slice(5), n.label));
-    if (n.type === 'prompt') grp.addEventListener('click', () => openDetail(n.id.slice(7), t('user')));
-    gn.append(grp);
-  }
-  svg.append(ge, gn);
-  // pan & zoom
-  let drag = null;
-  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const s = ev.deltaY > 0 ? 1.12 : 0.89; const r = svg.getBoundingClientRect(); const mx = vb[0] + (ev.clientX - r.left) / r.width * vb[2], my = vb[1] + (ev.clientY - r.top) / r.height * vb[3]; vb = [mx - (mx - vb[0]) * s, my - (my - vb[1]) * s, vb[2] * s, vb[3] * s]; svg.setAttribute('viewBox', vb.join(' ')); }, { passive: false });
-  svg.addEventListener('mousedown', (ev) => { drag = [ev.clientX, ev.clientY, vb[0], vb[1]]; });
-  window.addEventListener('mouseup', () => { drag = null; });
-  svg.addEventListener('mousemove', (ev) => { if (!drag) return; const r = svg.getBoundingClientRect(); vb[0] = drag[2] - (ev.clientX - drag[0]) / r.width * vb[2]; vb[1] = drag[3] - (ev.clientY - drag[1]) / r.height * vb[3]; svg.setAttribute('viewBox', vb.join(' ')); });
+  let R = 1; for (const n of nodes) R = Math.max(R, Math.hypot(n.x, n.y, n.z));
+  const wrap = h('div', { style: 'position:relative' });
+  const cv = h('canvas', { id: 'net' });
+  wrap.append(cv);
+  const legend = h('div', { class: 'legend' }, Object.entries({ session: 'session', prompt: 'prompt', ok: 'ok', err: 'err', none: 'none', resource: 'resource' }).map(([k, l]) => h('div', {}, h('span', { class: 'dot', style: `background:${NCOL[k]};${k === 'resource' ? 'border-radius:2px' : ''}` }), t('lg')[l])), h('div', { class: 'note', style: 'margin-top:6px' }, t('net3dHelp')));
   v.style.padding = '0';
-  v.append(svg, h('div', { class: 'legend' }, Object.entries({ session: 'session', prompt: 'prompt', ok: 'ok', err: 'err', none: 'none', resource: 'resource' }).map(([k, l]) => h('div', {}, h('span', { class: 'dot', style: `background:${NCOL[k]};${k === 'resource' ? 'border-radius:2px' : ''}` }), t('lg')[l]))));
+  v.append(wrap, legend);
+  const st = { yaw: 0.6, pitch: -0.35, zoom: 1, auto: true, drag: null, hover: -1 };
+  const ctx = cv.getContext('2d');
+  let Wd = 0, Hd = 0, dpr = Math.max(1, window.devicePixelRatio || 1);
+  const resize = () => { const r = cv.getBoundingClientRect(); Wd = r.width; Hd = r.height; cv.width = Wd * dpr; cv.height = Hd * dpr; };
+  const kindOf = (n) => (n.type === 'call' ? (!n.status ? 'none' : n.status === 'ok' ? 'ok' : 'err') : n.type);
+  const sizeOf = (n) => (n.type === 'session' ? 13 : n.type === 'prompt' ? 10 : n.type === 'call' ? 7.5 : 5.5);
+  let proj = [];
+  const project = () => {
+    const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    const scale = (Math.min(Wd, Hd) * 0.42 / R) * st.zoom; const cam = R * 2.6;
+    proj = nodes.map((n, i) => {
+      const x1 = n.x * cy - n.z * sy, z1 = n.x * sy + n.z * cy;
+      const y2 = n.y * cp - z1 * sp, z2 = n.y * sp + z1 * cp;
+      const persp = cam / (cam - z2);
+      return { i, x: Wd / 2 + x1 * scale * persp, y: Hd / 2 + y2 * scale * persp, z: z2, p: persp };
+    });
+  };
+  const draw = () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bg = ctx.createRadialGradient(Wd / 2, Hd * 0.42, 10, Wd / 2, Hd / 2, Math.max(Wd, Hd) * 0.7);
+    bg.addColorStop(0, '#FFFDF7'); bg.addColorStop(1, '#EFE6D2');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, Wd, Hd);
+    project();
+    // floor rings for a sense of depth
+    { const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      const scale = (Math.min(Wd, Hd) * 0.42 / R) * st.zoom; const cam = R * 2.6; const fy = R * 0.95;
+      for (const rr of [0.45, 0.8, 1.15]) {
+        ctx.beginPath();
+        for (let k = 0; k <= 72; k++) {
+          const a = (k / 72) * Math.PI * 2; const x = Math.cos(a) * R * rr, z = Math.sin(a) * R * rr;
+          const x1 = x * cy - z * sy, z1 = x * sy + z * cy; const y2 = fy * cp - z1 * sp, z2 = fy * sp + z1 * cp; const pp = cam / (cam - z2);
+          const X = Wd / 2 + x1 * scale * pp, Y = Hd / 2 + y2 * scale * pp; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+        }
+        ctx.strokeStyle = 'rgba(19,38,31,0.07)'; ctx.lineWidth = 1; ctx.stroke();
+      } }
+    const zmin = -R, zmax = R; const depth = (z) => Math.max(0, Math.min(1, (z - zmin) / (zmax - zmin))); // 0 far .. 1 near
+    // edges, far first
+    const es = edges.map((e) => ({ e, z: (proj[e.s].z + proj[e.t].z) / 2 })).sort((a, b) => a.z - b.z);
+    for (const { e, z } of es) {
+      const a = proj[e.s], b = proj[e.t]; const dn = depth(z);
+      ctx.strokeStyle = e.type === 'touches' ? `rgba(184,160,112,${0.25 + 0.5 * dn})` : e.type === 'follows' ? `rgba(47,107,83,${0.3 + 0.55 * dn})` : e.type === 'caused' ? `rgba(168,40,30,${0.3 + 0.5 * dn})` : `rgba(19,38,31,${0.12 + 0.3 * dn})`;
+      ctx.lineWidth = (e.type === 'follows' ? 2 : 1.1) * (0.6 + 0.6 * dn);
+      ctx.setLineDash(e.type === 'touches' ? [4, 3] : []);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // nodes, far first, with a soft shadow and highlight for depth
+    const order = proj.slice().sort((a, b) => a.z - b.z);
+    for (const pp of order) {
+      const n = nodes[pp.i]; const dn = depth(pp.z); const r = sizeOf(n) * pp.p * st.zoom ** 0.35;
+      const col = NCOL[kindOf(n)] || '#888';
+      ctx.globalAlpha = 0.35 + 0.65 * dn;
+      ctx.fillStyle = 'rgba(19,38,31,0.18)'; ctx.beginPath(); ctx.ellipse(pp.x + r * 0.25, pp.y + r * 0.35, r, r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+      if (n.type === 'resource') { ctx.fillStyle = col; ctx.fillRect(pp.x - r, pp.y - r, r * 2, r * 2); }
+      else {
+        const gr = ctx.createRadialGradient(pp.x - r * 0.35, pp.y - r * 0.35, r * 0.1, pp.x, pp.y, r);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, col); gr.addColorStop(1, col);
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(pp.x, pp.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (n.risk) { ctx.strokeStyle = n.risk === 'high' ? 'rgba(168,40,30,0.85)' : 'rgba(208,138,46,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(pp.x, pp.y, r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = n.risk === 'high' ? 'rgba(168,40,30,0.12)' : 'rgba(208,138,46,0.12)'; ctx.beginPath(); ctx.arc(pp.x, pp.y, r + 9, 0, Math.PI * 2); ctx.fill(); }
+      if (st.hover === pp.i) { ctx.strokeStyle = '#13261F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pp.x, pp.y, r + 3, 0, Math.PI * 2); ctx.stroke(); }
+      const label = n.type === 'call' ? (dn > 0.55 || st.hover === pp.i ? n.label : '') : n.type === 'resource' ? (dn > 0.4 || st.hover === pp.i ? base(n.label) : '') : String(n.label || '').slice(0, 26);
+      if (label) { ctx.fillStyle = `rgba(19,38,31,${0.45 + 0.55 * dn})`; ctx.font = `${n.type === 'session' || n.type === 'prompt' ? 600 : 500} ${Math.round(10 + 2 * dn)}px -apple-system,system-ui,sans-serif`; ctx.fillText(label, pp.x + r + 4, pp.y + 4); }
+    }
+    ctx.globalAlpha = 1;
+  };
+  const loop = () => { if (!NET) return; if (st.auto && !st.drag) st.yaw += 0.0025; draw(); NET.raf = requestAnimationFrame(loop); };
+  const pickAt = (mx, my) => { let best = -1, bd = 1e9; for (const pp of proj) { const d = Math.hypot(pp.x - mx, pp.y - my); const r = sizeOf(nodes[pp.i]) * pp.p + 4; if (d < r && pp.z > (best < 0 ? -1e9 : proj[best].z) - 1e-6 && d < bd + 6) { best = pp.i; bd = d; } } return best; };
+  cv.addEventListener('mousedown', (e) => { st.drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch, moved: false }; st.auto = false; });
+  window.addEventListener('mouseup', (e) => {
+    if (!st.drag) return;
+    const moved = st.drag.moved; st.drag = null;
+    if (moved) return;
+    const r = cv.getBoundingClientRect(); const i = pickAt(e.clientX - r.left, e.clientY - r.top);
+    if (i < 0) return; const n = nodes[i];
+    if (n.type === 'call') openDetail(n.id.slice(5), n.label);
+    else if (n.type === 'prompt') openDetail(n.id.slice(7), t('user'));
+  });
+  cv.addEventListener('mousemove', (e) => {
+    const r = cv.getBoundingClientRect();
+    if (st.drag) { const dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) st.drag.moved = true; st.yaw = st.drag.yaw + dx * 0.008; st.pitch = Math.max(-1.4, Math.min(1.4, st.drag.pitch + dy * 0.008)); return; }
+    st.hover = pickAt(e.clientX - r.left, e.clientY - r.top); cv.style.cursor = st.hover >= 0 ? 'pointer' : 'grab';
+    cv.title = st.hover >= 0 ? (nodes[st.hover].type === 'call' ? nodes[st.hover].label + ' · ' + (nodes[st.hover].status || t('none')) : String(nodes[st.hover].label || '')) : '';
+  });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.max(0.4, Math.min(4, st.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); }, { passive: false });
+  cv.addEventListener('dblclick', () => { st.auto = !st.auto; });
+  NET = { raf: 0, ro: new ResizeObserver(() => { resize(); draw(); }) };
+  NET.ro.observe(cv);
+  resize(); NET.raf = requestAnimationFrame(loop);
 }
 
 function render() {
+  if (S.tab !== 'network') stopNetwork();
   renderToolbar();
   const v = document.getElementById('view');
   v.innerHTML = ''; v.style.padding = '';
