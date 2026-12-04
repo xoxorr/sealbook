@@ -7,7 +7,7 @@ const CALL_METHODS = new Set(['tools/call', 'resources/read', 'prompts/get', 'sa
  * Build a causal model (sessions, calls, prompts, resources, links) from a chain file.
  * Everything a graph / pipeline / mind-map view needs comes from these fields.
  */
-export function buildModel(file, { session, detect: detectCfg } = {}) {
+export function buildModel(file, { session, sessions: only = null, from = null, to = null, detect: detectCfg } = {}) {
   const rules = compileDetect(detectCfg || {});
   const alerts = [];
   const sessions = new Map();
@@ -23,6 +23,8 @@ export function buildModel(file, { session, detect: detectCfg } = {}) {
   for (const r of iterRecords(file)) {
     if (r.type === 'genesis') chain = r.body && r.body.chain;
     if (session && session !== 'all' && r.session !== session) continue;
+    if (only && !only.has(r.session)) continue;
+    if ((from && r.ts && r.ts < from) || (to && r.ts && r.ts > to)) continue;
     count++;
     if (!first) first = r.ts; last = r.ts;
     if (r.redactions) for (const [k, v] of Object.entries(r.redactions)) redactions[k] = (redactions[k] || 0) + v;

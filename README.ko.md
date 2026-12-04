@@ -60,7 +60,13 @@ sealbook view --demo   # 예시 기록으로 먼저 둘러보기
 
 - **봉인 상태부터.** 초록 도장이면 기록이 처음부터 끝까지 이어져 있고, 빨간 깨진 도장이면 어느 기록이 바뀌었는지 짚어 준다.
 - **타임라인**은 대화처럼 읽힌다. 내가 시킨 일, 그리고 AI가 한 일(읽기·수정·실행·웹 요청)을 결과·걸린 시간·건드린 파일·🔒 가린 값과 함께 보여 준다. 위험한 행동은 빨강·주황 배지가 붙고 "위험" 필터로 모아 볼 수 있다.
+- **프로젝트**는 세션을 프로젝트별로 묶는다(돌았던 git 저장소, 또는 `config.json`의 `projects`에 적은 이름. 그 밖은 **Computer**). 세션마다 한 줄 파이프라인으로 보여 준다: 요청 → Read ×3 → Bash ✗ → Edit → … 위험한 단계는 묶지 않고 따로 보인다.
 - **연결망**과 **작업 흐름**은 요청·행동·파일이 어떻게 이어지는지 보여 준다.
+- **⬇ 내보내기**로 전체나 일부(지금 세션, 고른 세션, 기간)를 저장한다. 형식: 봉인된 기록 원본(`sealbook verify`로 검증 가능), HTML·Markdown 보고서, 그래프 JSON, 옵시디언 노트. 저장 폴더는 직접 고른다(크롬·엣지, 다른 브라우저는 다운로드 폴더).
+
+| 프로젝트 | 내보내기 |
+|---|---|
+| <img src="assets/view-projects-ko.png" width="430"> | <img src="assets/view-export-ko.png" width="430"> |
 
 | 연결망 | 작업 흐름 | 변조된 기록 |
 |---|---|---|
@@ -183,7 +189,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 90개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
+npm test          # 시험 92개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```

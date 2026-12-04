@@ -21,6 +21,8 @@ export const DEFAULTS = {
   daemon: { socket: null },
   // opt-in: give a new agent session a short recap of earlier sessions in the same folder (Claude Code SessionStart)
   recap: { enabled: false, sessions: 3, max_tokens: 300, same_folder: true },
+  // optional project names for the viewer: [{ "name": "shop", "path": "/work/shop" }] (git repositories are found automatically)
+  projects: [],
 };
 
 export function resolveHome(home) {

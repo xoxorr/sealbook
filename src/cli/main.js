@@ -182,18 +182,18 @@ export async function main(argv) {
         const { makeDemo } = await import('../view/demo.js');
         const d = makeDemo({ tamper: Boolean(opts.tamper), lang: opts.lang === 'en' ? 'en' : 'ko' });
         process.stdout.write(`예시 기록을 만들었다: ${d.home} (실제 기록과 섞이지 않음, 끝내려면 Ctrl+C)\n`);
-        await serveViewer(d.log, { port: Number(opts.port) || 0, open: !opts.no_open });
+        await serveViewer(d.log, { port: Number(opts.port) || 0, open: !opts.no_open, projects: [{ name: 'shop-app', path: '/Users/demo/shop-app' }] });
         return new Promise(() => {});
       }
       ensureInit(home, { quiet: true });
       const { viewerStateFile, ensureViewer } = await import('../view/launcher.js');
       if (opts.serve) {
         // background server process (started by ensureViewer)
-        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: false, stateFile: viewerStateFile(home), idleMs: (Number(opts.idle) || 60) * 60000, detect: loadConfig(home, opts.config).detect, log: () => {} });
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: false, stateFile: viewerStateFile(home), idleMs: (Number(opts.idle) || 60) * 60000, detect: loadConfig(home, opts.config).detect, projects: loadConfig(home, opts.config).projects, log: () => {} });
         return new Promise(() => {});
       }
       if (opts.foreground || opts.file) {
-        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: !opts.no_open, detect: loadConfig(home, opts.config).detect });
+        await serveViewer(opts.file || p.log, { port: Number(opts.port) || 0, open: !opts.no_open, detect: loadConfig(home, opts.config).detect, projects: loadConfig(home, opts.config).projects });
         return new Promise(() => {});
       }
       const url = await ensureViewer(home, { open: !opts.no_open });

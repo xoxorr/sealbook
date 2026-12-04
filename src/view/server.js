@@ -9,6 +9,8 @@ import { queryRecords } from '../query/query.js';
 import { BUILTIN_RULES } from '../redact/rules.js';
 import { appHtml } from './app.js';
 import { AGENTS } from '../adapters/hooks.js';
+import { buildExport } from './export.js';
+import { projectResolver } from './projects.js';
 
 const LABELS = Object.fromEntries(BUILTIN_RULES.map((r) => [r.id, r.label]));
 LABELS.secret_field = '비밀값 필드';
@@ -17,7 +19,8 @@ LABELS.secret_field = '비밀값 필드';
  * Read-only local viewer. Binds to 127.0.0.1 only, requires a random token on every request,
  * and rejects foreign Host headers (DNS rebinding). Nothing is sent anywhere.
  */
-export function createViewer(file, { token = randomBytes(16).toString('hex'), onRequest = null, detect = {} } = {}) {
+export function createViewer(file, { token = randomBytes(16).toString('hex'), onRequest = null, detect = {}, projects = [] } = {}) {
+  const projectOf = projectResolver(projects);
   let cache = null;
   const load = () => {
     let st;
@@ -40,6 +43,8 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
       unanswered: s.calls.filter((c) => !c.status).length,
       redactions: s.calls.reduce((n, c) => n + Object.values(c.redactions).reduce((a, b) => a + b, 0), 0),
       imported: s.calls.some((c) => c.src === 'import'),
+      cwd: s.cwd || null,
+      project: projectOf(s.cwd),
       high: s.calls.filter((c) => c.alerts.some((a) => a.severity === 'high')).length,
       medium: s.calls.filter((c) => c.alerts.length && !c.alerts.some((a) => a.severity === 'high')).length,
     }))
@@ -58,7 +63,7 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
     return { session: id, items };
   };
 
-  const handler = (req, res) => {
+  const handler = async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const host = (req.headers.host || '').split(':')[0];
     if (host !== '127.0.0.1' && host !== 'localhost') return send(res, 403, 'text/plain', 'forbidden host');
@@ -93,6 +98,26 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
         const sid = url.searchParams.get('id');
         const m = sid ? buildModel(file, { session: sid, detect }) : model;
         return json(res, graphFromModel(m));
+      }
+      if (url.pathname === '/api/projects') {
+        const by = new Map();
+        for (const s of sessionList(model)) {
+          const p = s.project;
+          if (!by.has(p.id)) by.set(p.id, { ...p, sessions: [], last: null, calls: 0, high: 0 });
+          const g = by.get(p.id);
+          g.sessions.push(s); g.calls += s.calls; g.high += s.high;
+          if (!g.last || s.end > g.last) g.last = s.end;
+        }
+        return json(res, [...by.values()].sort((a, b) => (a.id === 'computer') - (b.id === 'computer') || String(b.last).localeCompare(String(a.last))));
+      }
+      if (url.pathname === '/api/export') {
+        const sel = url.searchParams.get('sessions');
+        const out = await buildExport(file, url.searchParams.get('format') || 'chain', {
+          sessions: sel ? new Set(sel.split(',').filter(Boolean)) : null,
+          from: url.searchParams.get('from') || null, to: url.searchParams.get('to') || null, detect,
+        });
+        res.writeHead(200, { 'content-type': out.type, 'content-disposition': `attachment; filename="${out.name}"`, 'x-filename': out.name, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+        return res.end(out.data);
       }
       if (url.pathname === '/api/record') {
         const r = queryRecords(file, { op: 'get', id: url.searchParams.get('id') || '', max_chars: 20000 }, {});
@@ -131,9 +156,9 @@ export function openBrowser(url) {
  * Run the viewer server. With `stateFile`, the address is recorded so later `sealbook view`,
  * the desktop app and the agent tool reuse this one instance; with `idleMs` it exits when nobody looked for a while.
  */
-export async function serveViewer(file, { port = 0, open = true, stateFile = null, idleMs = 0, detect = {}, log = (m) => process.stdout.write(m + '\n') } = {}) {
+export async function serveViewer(file, { port = 0, open = true, stateFile = null, idleMs = 0, detect = {}, projects = [], log = (m) => process.stdout.write(m + '\n') } = {}) {
   let lastSeen = Date.now();
-  const { handler, token } = createViewer(file, { detect, onRequest: () => { lastSeen = Date.now(); } });
+  const { handler, token } = createViewer(file, { detect, projects, onRequest: () => { lastSeen = Date.now(); } });
   const server = http.createServer(handler);
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/?t=${token}`;

@@ -60,7 +60,13 @@ sealbook view --demo   # look around with sample data first
 
 - **Seal status first.** Green seal: every record links from first to last. Broken red seal: the page tells you which record was changed.
 - **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch) with results, durations, touched files and 🔒 masked values. Risky actions get red/orange badges; filter with "Risky".
+- **Projects** puts every session in its project (the git repository it ran in, or a name you set in `config.json` → `projects`; anything else is **Computer**) and draws each session as one pipeline: request → Read ×3 → Bash ✗ → Edit → … with risky steps left unfolded.
 - **Network** and **Flow** views show how requests, actions and files connect.
+- **⬇ Export** saves everything or a selection (current session, picked sessions, a date range) as the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
+
+| Projects | Export |
+|---|---|
+| <img src="assets/view-projects-en.png" width="430"> | <img src="assets/view-export-en.png" width="430"> |
 
 | Network | Flow | Tampered log |
 |---|---|---|
@@ -183,7 +189,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 90 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 92 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

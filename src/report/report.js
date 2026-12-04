@@ -9,9 +9,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 /** Forensic report: summary, integrity result, redaction statistics, timeline, failures, resources. */
-export function reportData(file, { session, anchors = [], detect } = {}) {
+export function reportData(file, { session, sessions, from, to, anchors = [], detect } = {}) {
   const v = verifyChain(file, { anchors });
-  const m = buildModel(file, { session, detect });
+  const m = buildModel(file, { session, sessions, from, to, detect });
   const calls = [...m.calls.values()];
   return {
     file, generated: new Date().toISOString(), verify: v, model: m, calls,
