@@ -101,6 +101,32 @@ test('Windows tray script parses and install-app creates the shortcut (windows o
   assert.equal(u.status, 0);
 });
 
+test('Windows tray hands --home to the CLI as one argument, with spaces and Korean letters (windows only)', { skip: process.platform !== 'win32' }, () => {
+  // Runs the tray's own ArgLine (taken from tray.ps1 by the PowerShell parser) through Process.Start, as the tray does,
+  // into a script that records its argv. It caught "@('--home', '"' + $HomeDir + '"')" splitting into  --home " <dir> ".
+  const dir = tmpHome();
+  const homeDir = path.join(dir, '홍 길동', '.sealbook');
+  const script = path.join(dir, 'argv.cjs');
+  const out = path.join(dir, 'argv.json');
+  fs.writeFileSync(script, "require('fs').writeFileSync(process.env.SB_ARGV_OUT, JSON.stringify(process.argv.slice(2)));\n");
+  const ps = [
+    "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:SB_TRAY, [ref]$null, [ref]$null)",
+    "$fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ArgLine' }, $true)",
+    'if (-not $fn) { Write-Output "no ArgLine in tray.ps1"; exit 2 }',
+    '. ([scriptblock]::Create($fn.Extent.Text))',
+    '$Script = $env:SB_SCRIPT; $HomeDir = $env:SB_HOMEDIR',
+    '$psi = New-Object System.Diagnostics.ProcessStartInfo',
+    "$psi.FileName = $env:SB_NODE; $psi.Arguments = ArgLine @('status', '--json'); $psi.UseShellExecute = $false",
+    '$p = [System.Diagnostics.Process]::Start($psi); $p.WaitForExit(); exit $p.ExitCode',
+  ].join('\n');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], {
+    encoding: 'utf8',
+    env: { ...process.env, SB_TRAY: fileURLToPath(new URL('../desktop/windows/tray.ps1', import.meta.url)), SB_SCRIPT: script, SB_HOMEDIR: homeDir, SB_NODE: process.execPath, SB_ARGV_OUT: out },
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')), ['status', '--json', '--home', homeDir]);
+});
+
 test('install.ps1 is BOM-less UTF-8 (required by irm | iex) and parses in Windows PowerShell', () => {
   const f = fileURLToPath(new URL('../install.ps1', import.meta.url));
   const b = fs.readFileSync(f);

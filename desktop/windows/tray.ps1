@@ -16,7 +16,8 @@ function L([string]$k, [string]$e) { if ($ko) { $k } else { $e } }
 
 function ArgLine([string[]]$a) {
   $parts = @('"' + $Script + '"') + $a
-  if ($HomeDir) { $parts += @('--home', '"' + $HomeDir + '"') }
+  # Parentheses matter: "," binds tighter than "+", so without them this becomes  --home " <dir> "
+  if ($HomeDir) { $parts += @('--home', ('"' + $HomeDir + '"')) }
   return ($parts -join ' ')
 }
 
