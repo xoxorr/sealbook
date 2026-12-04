@@ -143,7 +143,6 @@ pre{background:#F6F0E1;border:1px solid var(--line);border-radius:10px;padding:1
     <div class="brand">Seal<b>Book</b></div>
     <div class="meta" id="meta"></div>
     <div class="sp"></div>
-    <button id="export"></button>
     <button id="reload" title="reload"></button>
     <button id="lang">EN</button>
   </header>
@@ -268,6 +267,8 @@ function renderToolbar() {
     bar.append(h('span', { class: 'sep' }));
     for (const k of ['all', 'danger', 'fail', 'writes', 'noResult', 'withRed']) bar.append(h('button', { class: 'flt' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; render(); } }, t(k)));
   }
+  // export lives in the tab bar, always at the far right
+  bar.append(h('span', { style: 'flex:1' }), h('button', { class: 'btn pri', id: 'export', onclick: () => openExport() }, t('export')));
 }
 
 function passes(c) {
@@ -584,7 +585,6 @@ async function doExport(m, picks, from, to, status) {
     setTimeout(closeExport, 900);
   } catch (e) { status.textContent = e && e.name === 'AbortError' ? '' : String(e); }
 }
-document.getElementById('export').onclick = () => openExport();
 document.getElementById('exbg').addEventListener('click', (e) => { if (e.target.id === 'exbg') closeExport(); });
 
 async function pick(id) {
@@ -628,7 +628,6 @@ async function load() {
   S.state = await api('/api/state');
   document.getElementById('lang').textContent = lang === 'ko' ? 'EN' : '한국어';
   document.getElementById('reload').textContent = '↻ ' + t('reload');
-  document.getElementById('export').textContent = t('export');
   S.projects = null; S.pitems = {};
   document.documentElement.lang = lang;
   const want = new URLSearchParams(location.search).get('session');
