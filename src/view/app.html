@@ -129,6 +129,10 @@ pre{background:#F6F0E1;border:1px solid var(--line);border-radius:10px;padding:1
 .pstep .x{font-weight:700;color:var(--mute)}
 .parrow{color:#B7A983}
 .pfiles{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.pipewrap{position:relative;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:30px 8px 8px}
+.pipehead{position:absolute;top:8px;left:8px;right:8px;height:16px}
+.pipehead span{position:absolute;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.drawer .card{margin-left:0}.drawer .card::before{display:none}
 @media (max-width:860px){.app{grid-template-columns:1fr}aside{display:none}}
 </style>
 </head>
@@ -162,7 +166,7 @@ const T = {
     detail:'상세',linked:'연결된 기록',body:'내용',redNote:'🔒 표시는 쓰기 전에 가린 값입니다. 원문은 복원되지 않으며, 같은 값은 같은 표시로 이어집니다.',
     reload:'새로고침',tooMany:'호출이 많아 이 세션만 표시합니다.',lg:{session:'세션',prompt:'사용자 요청',ok:'성공한 행동',err:'실패',none:'결과 없음',resource:'파일·주소',server:'도구 서버'},
     k:{seq:'번호',ts:'시각',type:'종류',src:'입력원',session:'세션',server:'서버',tool:'도구',method:'메서드',status:'결과',dur_ms:'걸린 시간(ms)',hash:'해시',prev:'앞 해시',resources:'건드린 대상',redactions:'가림'},
-    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',projects:'프로젝트',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
+    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',projects:'프로젝트',noFiles:'바꾼 파일 없음',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
   en: {intact:'Seal intact',intactSub:'All {n} records link from first to last. Nothing was edited or removed.',broken:'Seal broken',brokenSub:'Someone edited or removed records. See where below.',
     records:'Records',sessions:'Sessions',calls:'Agent actions',hidden:'Masked values',redacted:'Masked personal data & secrets',noneRed:'Nothing masked',sess:'Sessions',
     timeline:'Timeline',network:'Network',flow:'Flow',all:'All',fail:'Failed',writes:'File changes',noResult:'No result / blocked',withRed:'Has personal data',
@@ -171,12 +175,12 @@ const T = {
     detail:'Detail',linked:'Linked records',body:'Content',redNote:'🔒 marks values masked before writing. Originals cannot be recovered; equal values share the same mark.',
     reload:'Reload',tooMany:'Many calls: showing this session only.',lg:{session:'Session',prompt:'User request',ok:'Action ok',err:'Failed',none:'No result',resource:'File / URL',server:'Tool server'},
     k:{seq:'#',ts:'Time',type:'Type',src:'Source',session:'Session',server:'Server',tool:'Tool',method:'Method',status:'Status',dur_ms:'Duration (ms)',hash:'Hash',prev:'Prev hash',resources:'Touched',redactions:'Masked'},
-    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',projects:'Projects',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
+    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',projects:'Projects',noFiles:'No files changed',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
 };
 const qlang = new URLSearchParams(location.search).get('lang');
 let lang = qlang === 'en' || qlang === 'ko' ? qlang : (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
 const t = (k) => T[lang][k];
-const S = { state: null, session: null, items: null, tab: 'timeline', filter: 'all', graph: null, projects: null, project: null, pshow: 8, pitems: {} };
+const S = { state: null, session: null, items: null, tab: 'timeline', filter: 'all', graph: null, projects: null, project: null, pshow: 6, pitems: {} };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -416,36 +420,125 @@ async function loadProjects() {
 }
 function renderProjects(v) {
   if (!S.projects) { v.append(h('div', { class: 'empty' }, '…')); loadProjects().then(render); return; }
-  v.append(h('div', { class: 'pchips' }, S.projects.map((p) => h('button', { class: 'pchip' + (p.id === S.project ? ' on' : ''), title: p.root || '', onclick: () => { S.project = p.id; S.pshow = 8; render(); } },
+  v.append(h('div', { class: 'pchips' }, S.projects.map((p) => h('button', { class: 'pchip' + (p.id === S.project ? ' on' : ''), title: p.root || '', onclick: () => { S.project = p.id; S.pshow = 6; render(); } },
     h('div', { class: 'n' }, (p.id === 'computer' ? '💻 ' : '📁 ') + (p.id === 'computer' ? t('computer') : p.name)),
     h('div', { class: 'd' }, `${p.sessions.length} ${t('sessionsN')} · ⚡ ${p.calls}${p.high ? ' · ⚠ ' + p.high : ''} · ${date(p.last)}`)))));
   const p = S.projects.find((x) => x.id === S.project);
   if (!p) return;
   const list = p.sessions.slice(0, S.pshow);
-  for (const s of list) {
-    const box = h('div', { class: 'psess' }, h('div', { class: 'hd' }, h('b', {}, (s.client || s.id) + (s.imported ? ' · 📥' : '')), h('span', {}, `${date(s.start)} ~ ${time(s.end)} · ${s.cwd || ''} · ${s.id}`)));
-    const pipe = h('div', { class: 'pipe' }, '…');
-    box.append(pipe);
-    v.append(box);
-    const fill = (items) => {
-      pipe.innerHTML = '';
-      const st = steps(items);
-      st.forEach((x, i) => {
-        if (i) pipe.append(h('span', { class: 'parrow' }, x.ask ? '⏵' : '→'));
-        if (x.ask) pipe.append(h('span', { class: 'pstep ask', title: x.it.text, onclick: () => openDetail(x.it.id, t('user')) }, '💬 ', rich((x.it.text || '').slice(0, 60).replace(/\[REDACTED[^\]]*$/, '…'))));
-        else {
-          const c = x.it; const risk = (c.alerts || []).some((a) => a.severity === 'high'); const med = !risk && (c.alerts || []).length > 0;
-          pipe.append(h('span', { class: 'pstep ' + cls(c) + (risk ? ' risk' : med ? ' riskm' : ''), title: (c.preview || '') + ((c.alerts || []).length ? ' — ' + c.alerts.map((a) => lang === 'ko' ? a.ko : a.en).join(', ') : ''), onclick: () => openDetail(c.id, c.name) },
-            icon(c.name), ' ', c.name, x.n > 1 ? h('span', { class: 'x' }, '×' + x.n) : null, cls(c) === 'err' ? ' ✗' : cls(c) === 'none' ? ' ⏸' : '', risk ? ' ⚠' : med ? ' △' : ''));
-        }
-      });
-      const files = [...new Set(items.filter((c) => c.kind === 'call').flatMap((c) => c.resources.filter((r) => r.op === 'write').map((r) => r.ref)))];
-      if (files.length) box.append(h('div', { class: 'pfiles' }, h('span', { class: 'note' }, t('files') + ':'), files.slice(0, 8).map((f) => h('span', { class: 'chip', title: f }, '✏️ ' + base(f))), files.length > 8 ? h('span', { class: 'chip' }, '+' + (files.length - 8)) : null));
-    };
-    if (S.pitems[s.id]) fill(S.pitems[s.id]);
-    else api('/api/session?id=' + encodeURIComponent(s.id)).then((r) => { S.pitems[s.id] = r.items || []; fill(S.pitems[s.id]); });
+  const need = list.filter((x) => !S.pitems[x.id]);
+  if (need.length) {
+    v.append(h('div', { class: 'note' }, '…'));
+    Promise.all(need.map((x) => api('/api/session?id=' + encodeURIComponent(x.id)).then((r) => { S.pitems[x.id] = r.items || []; }))).then(render);
+    return;
   }
-  if (p.sessions.length > S.pshow) v.append(h('button', { class: 'btn', onclick: () => { S.pshow += 8; render(); } }, `${t('more')} (${p.sessions.length - S.pshow})`));
+  v.append(pipelineSvg(p, list));
+  if (p.sessions.length > S.pshow) v.append(h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => { S.pshow += 6; render(); } }, `${t('more')} (${p.sessions.length - S.pshow})`));
+}
+
+// Project -> sessions -> requests -> changed files, in fixed columns (no force layout, nothing crosses columns).
+function pipelineSvg(p, sessions) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); if (txt != null) e.textContent = txt; return e; };
+  const col = [16, 200, 430, 790]; const W = [160, 200, 330, 230]; const RH = 46; const GAP = 10; const SGAP = 18;
+  const reqs = []; const sess = []; const files = new Map();
+  let y = 16;
+  for (const s of sessions) {
+    const items = S.pitems[s.id] || [];
+    const groups = []; let cur = null;
+    for (const it of items) {
+      if (it.kind === 'prompt') { cur = { prompt: it, calls: [] }; groups.push(cur); continue; }
+      if (!cur) { cur = { prompt: null, calls: [] }; groups.push(cur); }
+      cur.calls.push(it);
+    }
+    if (!groups.length) groups.push({ prompt: null, calls: [] });
+    const top = y;
+    for (const g of groups) {
+      const r = { s, g, y, calls: g.calls.length, err: g.calls.filter((c) => cls(c) === 'err').length, none: g.calls.filter((c) => cls(c) === 'none').length,
+        high: g.calls.filter((c) => (c.alerts || []).some((a) => a.severity === 'high')).length, med: g.calls.filter((c) => (c.alerts || []).length && !(c.alerts || []).some((a) => a.severity === 'high')).length, files: new Set() };
+      for (const c of g.calls) for (const res of c.resources || []) if (res.op === 'write') {
+        r.files.add(res.ref);
+        if (!files.has(res.ref)) files.set(res.ref, { ref: res.ref, n: 0, reqs: [] });
+        const f = files.get(res.ref); f.n++; if (!f.reqs.includes(r)) f.reqs.push(r);
+      }
+      reqs.push(r); y += RH + GAP;
+    }
+    sess.push({ s, top, bottom: y - GAP, mid: (top + y - GAP) / 2 });
+    y += SGAP;
+  }
+  // files: in order of first use, then nudged toward the requests that touched them
+  let fy = 16; const flist = [...files.values()];
+  for (const f of flist) { const want = f.reqs[0].y + 8; fy = Math.max(fy, want); f.y = fy; fy += 34; }
+  const H = Math.max(y, fy) + 10;
+  const width = col[3] + W[3] + 16;
+  const svg = mk('svg', { viewBox: `0 0 ${width} ${H}`, width: '100%', style: `min-width:${width}px;display:block` });
+  const edges = mk('g', {}); const nodes = mk('g', {});
+  svg.append(edges, nodes);
+  const curve = (x1, y1, x2, y2, color, w = 1.6, dash = '') => edges.append(mk('path', { d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-dasharray': dash }));
+  // clip by display width: Hangul/CJK/emoji count double; never cut an emoji in half
+  const clip = (t, n) => {
+    const chars = Array.from(String(t || '').replace(/\s+/g, ' ').replace(/\[REDACTED:([a-z0-9_]+):[0-9a-f]{10}\]/g, '🔒'));
+    let w = 0; let out = '';
+    for (const ch of chars) { const cw = ch.codePointAt(0) > 0x10ff ? 2 : 1; if (w + cw > n) return out + '…'; w += cw; out += ch; }
+    return out;
+  };
+  const box = (x, yy, w, hh, fill, stroke, onclick, title) => {
+    const g = mk('g', { style: onclick ? 'cursor:pointer' : '' });
+    g.append(mk('rect', { x, y: yy, width: w, height: hh, rx: 10, fill, stroke, 'stroke-width': 1.4 }));
+    if (title) g.append(mk('title', {}, title));
+    if (onclick) g.addEventListener('click', onclick);
+    nodes.append(g); return g;
+  };
+  // project
+  const pMid = (16 + Math.max(y, 40) - SGAP - GAP) / 2;
+  const pg = box(col[0], pMid - 26, W[0], 52, '#13261F', '#13261F', null, p.root || '');
+  pg.append(mk('text', { x: col[0] + 12, y: pMid - 4, fill: '#F7F1E3', 'font-size': 14, 'font-weight': 700 }, clip((p.id === 'computer' ? '💻 ' : '📁 ') + (p.id === 'computer' ? 'Computer' : p.name), 18)));
+  pg.append(mk('text', { x: col[0] + 12, y: pMid + 14, fill: '#B9C7BF', 'font-size': 11 }, `${p.sessions.length} ${t('sessionsN')}`));
+  // sessions
+  for (const x of sess) {
+    curve(col[0] + W[0], pMid, col[1], x.mid, '#13261F33', 2);
+    const g = box(col[1], x.mid - 24, W[1], 48, '#FFFDF7', '#CDBF9E', () => { S.tab = 'timeline'; pick(x.s.id); }, x.s.id);
+    g.append(mk('text', { x: col[1] + 10, y: x.mid - 5, fill: '#13261F', 'font-size': 12.5, 'font-weight': 700 }, clip((x.s.client || x.s.id) + (x.s.imported ? ' 📥' : ''), 27)));
+    g.append(mk('text', { x: col[1] + 10, y: x.mid + 12, fill: '#8A7A58', 'font-size': 11 }, `${date(x.s.start)} · ⚡${x.s.calls}${x.s.high ? ' ⚠' + x.s.high : ''}`));
+  }
+  // requests
+  for (const r of reqs) {
+    const sm = sess.find((x) => x.s === r.s);
+    curve(col[1] + W[1], sm.mid, col[2], r.y + RH / 2, '#3E514855', 1.4);
+    const stroke = r.high ? '#A8281E' : r.med ? '#D08A2E' : '#C6D8CD';
+    const fill = r.high ? '#FBEDEA' : r.med ? '#FCF3E0' : '#FFFFFF';
+    const g = box(col[2], r.y, W[2], RH, fill, stroke, () => openGroup(r), r.g.prompt ? r.g.prompt.text : '');
+    g.append(mk('text', { x: col[2] + 10, y: r.y + 18, fill: '#13261F', 'font-size': 12.5, 'font-weight': 600 }, '💬 ' + clip(r.g.prompt ? r.g.prompt.text : t('noPrompt'), 42)));
+    const stat = `⚡ ${r.calls}` + (r.err ? `  ✗ ${r.err}` : '') + (r.none ? `  ⏸ ${r.none}` : '') + (r.high ? `  ⚠ ${r.high}` : '') + (r.med ? `  △ ${r.med}` : '') + (r.files.size ? `  ✏️ ${r.files.size}` : '');
+    g.append(mk('text', { x: col[2] + 10, y: r.y + 36, fill: r.high ? '#A8281E' : '#8A7A58', 'font-size': 11 }, stat));
+  }
+  // files
+  for (const f of flist) {
+    for (const r of f.reqs) curve(col[2] + W[2], r.y + RH / 2, col[3], f.y + 13, r.high ? '#A8281E88' : '#2F6B5377', 1.4);
+    const g = box(col[3], f.y, W[3], 26, '#F1E8D3', '#E3D7BC', () => openFile(f), f.ref);
+    g.append(mk('text', { x: col[3] + 9, y: f.y + 17, fill: '#3E5148', 'font-size': 11.5 }, '✏️ ' + clip(base(f.ref), 26) + (f.reqs.length > 1 ? `  ×${f.reqs.length}` : '')));
+  }
+  if (!flist.length) nodes.append(mk('text', { x: col[3], y: 30, fill: '#8A7A58', 'font-size': 12 }, t('noFiles')));
+  // column labels
+  const wrap = h('div', { class: 'pipewrap' });
+  wrap.append(h('div', { class: 'pipehead' }, [t('projects'), t('sessionsN'), t('ask'), t('files')].map((x, i) => h('span', { style: `left:${col[i]}px` }, x))), svg);
+  return wrap;
+}
+function openGroup(r) {
+  const d = document.getElementById('drawer');
+  document.getElementById('dtitle').textContent = r.g.prompt ? '💬 ' + t('ask') : t('noPrompt');
+  const b = document.getElementById('dbody'); b.innerHTML = '';
+  if (r.g.prompt) b.append(h('div', { class: 'bubble', style: 'max-width:none;margin-bottom:12px', onclick: () => openDetail(r.g.prompt.id, t('user')) }, rich(r.g.prompt.text || '')));
+  for (const c of r.g.calls) b.append(callCard(c));
+  d.classList.add('on');
+}
+function openFile(f) {
+  const d = document.getElementById('drawer');
+  document.getElementById('dtitle').textContent = '✏️ ' + base(f.ref);
+  const b = document.getElementById('dbody'); b.innerHTML = '';
+  b.append(h('p', { class: 'note', style: 'word-break:break-all' }, f.ref));
+  for (const r of f.reqs) for (const c of r.g.calls) if ((c.resources || []).some((x) => x.ref === f.ref)) b.append(callCard(c));
+  d.classList.add('on');
 }
 
 // ---------- export ----------

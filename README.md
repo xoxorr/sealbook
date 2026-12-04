@@ -69,7 +69,7 @@ sealbook view --demo   # look around with sample data first
 
 - **Seal status first.** Green seal: every record links from first to last. Broken red seal: the page tells you which record was changed.
 - **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch) with results, durations, touched files and 🔒 masked values. Risky actions get red/orange badges; filter with "Risky".
-- **Projects** puts every session in its project (the git repository it ran in, or a name you set in `config.json` → `projects`; anything else is **Computer**) and draws each session as one pipeline: request → Read ×3 → Bash ✗ → Edit → … with risky steps left unfolded.
+- **Projects** draws one project as a pipeline in fixed columns — project → sessions → requests → changed files — so it never tangles. Each request box shows only counts (actions, failures, risky ones); click it for the actions, click a file to see every request that touched it. A project is the git repository a session ran in, or a name you set in `config.json` → `projects`; everything else is **Computer**.
 - **Network** and **Flow** views show how requests, actions and files connect.
 - **⬇ Export** saves everything or a selection (current session, picked sessions, a date range) as the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
 
