@@ -15,13 +15,13 @@
 - **Flags risky actions.** Wiping your home folder, reading `.env` or SSH keys, uploading files, piping downloads into a shell, force-pushing: highlighted in the viewer and announced in the menu bar / tray.
 - **Works with your agent.** One command wires up Claude Code, Codex, Gemini CLI and Cursor (shell commands and file edits via hooks) plus any MCP client (Claude Desktop, VS Code, …).
 - **Private by default.** Personal data and secrets are masked *before* anything is written — first-class Korean formats (resident/foreigner registration numbers with checksum, phone, business numbers, passport, driver's license) plus cards (Luhn), emails, API keys, JWTs, private keys, passwords. Masked values become keyed HMAC tokens: equal values link, originals don't come back.
-- **Invisible in the hot path.** MCP results are forwarded byte-for-byte; added latency 0.009 ms median (Apple M2). Hooks take 4–13 ms with the bundled Rust forwarder.
+- **Invisible in the hot path.** MCP results are forwarded byte-for-byte; added latency 0.009 ms median (Apple M2). Hooks take 40–90 ms with Node, or 4–13 ms with the optional Rust forwarder (`native/sealbook-hook`; prebuilt binaries will ship with GitHub releases).
 - **Forensic grade when you need it.** Ed25519-signed records, RFC 3161 trusted timestamps, segmented chains, and a separate-account recorder so the agent can't touch the keys.
 - **Zero runtime dependencies.** Node ≥ 20 built-ins only (plus an optional tiny Rust hook forwarder).
 
 ## Install
 
-> Status: v0.1. Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
+> Status: v0.1.1 ([CHANGELOG](CHANGELOG.md)). Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
 
 **Windows** (PowerShell, works under the default execution policy, no Git needed):
 
@@ -71,7 +71,7 @@ sealbook view --demo   # look around with sample data first
 - **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch) with results, durations, touched files and 🔒 masked values. Risky actions get red/orange badges; filter with "Risky".
 - **Projects** draws one project as a pipeline in fixed columns — project → sessions → requests → changed files — so it never tangles. Each request box shows only counts (actions, failures, risky ones); click it for the actions, click a file to see every request that touched it. A project is the git repository a session ran in, or a name you set in `config.json` → `projects`; everything else is **Computer**.
 - **Network** is a 3D view of everything at once (requests, actions, files; risky actions glow red/orange): drag to rotate, wheel to zoom, click a dot. **Flow** lays each request out left to right.
-- **⬇ Export** saves everything or a selection (current session, picked sessions, a date range) as the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
+- **⬇ Export** (right end of the tab bar) saves everything or a selection (current session, picked sessions, a date range) as the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
 
 | Projects | Export |
 |---|---|

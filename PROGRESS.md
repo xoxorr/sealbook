@@ -31,8 +31,10 @@
 - [x] 13. 여러 에이전트: 훅 어댑터(Claude Code·Codex·Gemini CLI·Cursor), `sealbook setup`(미리보기·백업·wrap·remove) (test/setup, agents)
 - [x] 14. Rust 훅 전달기 `native/sealbook-hook`(표준 라이브러리만) + 노드 대체 경로, CI(맥·윈도우·리눅스 × Node 20·22·24)
 
+- [x] 15. 0.1.1: 지난 세션 가져오기(import), 요약 주입(recap), `sealbook update`, 뷰어 프로젝트 파이프라인(2D)·3D 연결망·내보내기, 윈도우 설치 스크립트(install.ps1)
+
 ## 확인한 것
-- `npm test` 81개 통과 (Node 20·24, 이 맥). Rust 전달기·윈도우 시험은 이 맥에 Rust가 없어 CI에서 돌릴 예정.: Node 20.19.5, Node 24.22.1.
+- `npm test` 94개 통과, CI 8개 조합(윈도우·리눅스·맥) 통과.
 - 벤치(Apple M2): 작은 호출 관문 추가 지연 중앙값 0.009ms / p99 0.09ms. 256KB 결과 0.84ms / 1.43ms. sync 모드 약 8.6ms/호출.
 - 조회 도구 토큰(claude -p 실측): 도구 지연 로딩 기본 +14, 전체 정의 +233 (view 추가 후 재측정).
 - 실제 Claude Code 2.1.326: 임시 `--mcp-config --strict-mcp-config`로 관문 경유 도구 호출 성공, 검증 통과, 원본 전화번호 기록 0건.
