@@ -49,6 +49,15 @@ sealbook protect --apply        # 선택: 기록 파일을 덧붙이기 전용�
 
 사용자 폴더 이름에 한글·공백이 있어도 된다. 윈도우에서 설치 스크립트 없이 npm으로 설치했다면 `npm.cmd`·`sealbook.cmd`로 쳐야 한다(기본 실행 정책이 `.ps1` 실행 파일을 막는다).
 
+### 업데이트
+
+```sh
+sealbook update          # 최신 버전으로: 훅이 쓰는 사본, 연결된 에이전트, 메뉴 막대·트레이 앱, 백그라운드 기록기까지. 기록과 키는 그대로
+sealbook --version       # 훅이 아직 옛 사본을 쓰고 있으면 알려 준다
+```
+
+윈도우는 설치 한 줄을 다시 실행해도 같다. 바뀐 점은 [CHANGELOG.md](CHANGELOG.md). SealBook은 스스로 업데이트를 확인하지 않는다(이 명령을 칠 때만 깃허브에 접속한다).
+
 ## AI가 한 일을 눈으로 보기
 
 ```sh
@@ -189,7 +198,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 92개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
+npm test          # 시험 94개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```

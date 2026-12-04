@@ -49,6 +49,15 @@ sealbook protect --apply        # optional: make the log append-only
 
 Works with Korean or spaced user folder names. On Windows without the installer, type `npm.cmd` / `sealbook.cmd` (the default policy blocks the `.ps1` shims).
 
+### Update
+
+```sh
+sealbook update          # newest version: hooks' runtime, connected agents, menu bar/tray app, background recorder — log and keys untouched
+sealbook --version       # also warns when the hooks still run an older copy
+```
+
+On Windows, running the install line again does the same. What changed: [CHANGELOG.md](CHANGELOG.md). SealBook never checks for updates by itself (nothing leaves your machine unless you run this).
+
 ## See what your agent did
 
 ```sh
@@ -189,7 +198,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 92 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 94 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

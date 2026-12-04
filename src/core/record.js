@@ -1,10 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { canonicalize } from './canonical.js';
 
 export const SCHEMA_VERSION = 1;
 export const SCHEMA_ID = 'https://sealbook.dev/schema/record-v1.json';
 export const GENESIS_PREV = '0'.repeat(64);
-export const VERSION = '0.1.0';
+// single source of truth: package.json
+export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
 export function sha256Hex(data) {
   return createHash('sha256').update(data).digest('hex');

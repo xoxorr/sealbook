@@ -33,6 +33,8 @@ const HELP = `sealbook ${VERSION} — AI 에이전트의 도구 호출을 위변
   hook                     Claude Code 훅 어댑터: 훅 이벤트를 같은 체인에 기록한다
   prune                    보관 기간이 지난 큰 본문(blob)을 지운다
   tokens                   조회 도구가 도구 목록에 더하는 크기를 보여 준다
+  update [--ref 태그]      새 버전으로 바꾸기 (훅 사본·앱·기록기까지, 기록과 키는 그대로)
+  --version                설치된 버전
 
 공통 옵션: --home <폴더> (기본 ~/.sealbook, 환경변수 SEALBOOK_HOME), --config <파일>
 `;
@@ -85,8 +87,12 @@ export async function main(argv) {
   switch (cmd) {
     case undefined: case 'help': case '--help': case '-h':
       process.stdout.write(HELP); return 0;
-    case '--version': case 'version':
-      process.stdout.write(VERSION + '\n'); return 0;
+    case '--version': case 'version': {
+      let rt = null;
+      try { rt = JSON.parse(fs.readFileSync(path.join(home, 'runtime', 'package.json'), 'utf8')).version; } catch {}
+      process.stdout.write(VERSION + (rt && rt !== VERSION ? `  (에이전트 훅이 쓰는 사본: ${rt} — 맞추려면 sealbook update)` : '') + '\n');
+      return 0;
+    }
     case 'init': {
       ensureInit(home, { quiet: true });
       const head = new ChainStore(p.log).open().head();
@@ -201,8 +207,9 @@ export async function main(argv) {
       return 0;
     }
     case 'setup': {
-      const { setupAgent, detectAgents, renderPlan, TARGETS } = await import('../setup/setup.js');
+      const { setupAgent, detectAgents, renderPlan, TARGETS, installRuntime } = await import('../setup/setup.js');
       ensureInit(home, { quiet: true });
+      if (opts.runtime_only) { process.stdout.write(`실행 파일 사본: ${installRuntime(home)}\n`); return 0; }
       const asked = opts._.length ? opts._ : opts.all ? detectAgents() : [];
       if (!asked.length) {
         const found = detectAgents();
@@ -253,6 +260,12 @@ export async function main(argv) {
       if (!opts.apply) { process.stdout.write('\n(미리보기다. 가져오려면 --apply. 가져온 기록은 "가져옴"으로 표시되고, 가져온 순간부터 봉인된다)\n'); return 0; }
       const r = runImport(home, plan);
       process.stdout.write(`\n가져왔다: 세션 ${r.sessions}개, 기록 ${r.records}개. sealbook view로 볼 수 있다.\n`);
+      return 0;
+    }
+    case 'update': {
+      const { runUpdate } = await import('../update/update.js');
+      ensureInit(home, { quiet: true });
+      await runUpdate(home, { from: opts.from, ref: opts.ref || 'master' });
       return 0;
     }
     case 'install-app': {

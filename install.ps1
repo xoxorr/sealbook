@@ -54,7 +54,8 @@ function Install-SealBook {
 
   $sbHome = Join-Path $env:USERPROFILE '.sealbook'
   $runtimeJs = Join-Path $sbHome 'runtime\bin\sealbook.js'
-  $spec = "https://github.com/$Repo/archive/$Ref.tar.gz"
+  # a fresh URL on every run: npx caches by URL and would otherwise reinstall an old copy
+  $spec = "https://github.com/$Repo/archive/$Ref.tar.gz?t=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
   $wantsClaude = ($Agents -contains 'claude-code') -or ($Agents -contains 'all')
   $agentArgs = @(if ($Agents -contains 'all') { '--all' } else { $Agents })
   $binDir = Join-Path $sbHome 'bin'
@@ -164,6 +165,7 @@ function Install-SealBook {
 
     # --- Check -------------------------------------------------------------------------------------------
     Step (T '확인' 'Check')
+    & $launcher --version
     & $launcher status
     Say ''
     Say (T '끝났습니다. 에이전트(Claude Code 등)를 다시 시작하면 기록이 시작됩니다.' 'Done. Restart your agents (Claude Code etc.) to start recording.')

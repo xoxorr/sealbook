@@ -1,6 +1,6 @@
 {
   "name": "sealbook",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tamper-evident, local-only flight recorder for AI agents: an MCP gateway that seals every tool call into a SHA-256 hash chain.",
   "type": "module",
   "bin": {
@@ -23,7 +23,8 @@
     "desktop",
     "assets/logo.png",
     "assets/logo-256.png",
-    "install.ps1"
+    "install.ps1",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=20"

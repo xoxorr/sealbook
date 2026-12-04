@@ -83,6 +83,9 @@ export async function runDaemon(home, { socket, log = (m) => process.stderr.writ
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(sock, resolve); });
   if (process.platform !== 'win32') fs.chmodSync(sock, 0o666);
+  const pidFile = path.join(p.state, 'daemon.json');
+  try { fs.mkdirSync(p.state, { recursive: true }); fs.writeFileSync(pidFile, JSON.stringify({ pid: process.pid, socket: sock })); } catch {}
+  process.on('exit', () => { try { if (JSON.parse(fs.readFileSync(pidFile, 'utf8')).pid === process.pid) fs.unlinkSync(pidFile); } catch {} });
   const timer = setInterval(() => { try { store.sync(); } catch {} }, cfg.fsync_ms || 1000);
   timer.unref();
   const stop = () => { try { store.close(); } catch {} server.close(); if (process.platform !== 'win32') { try { fs.unlinkSync(sock); } catch {} } process.exit(0); };
