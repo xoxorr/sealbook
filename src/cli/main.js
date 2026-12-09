@@ -287,11 +287,12 @@ export async function main(argv) {
         ok: r.ok, records: r.records, chain: r.chain, last: r.last_ts, head: r.head ? r.head.seq : null,
         issues: r.issues.slice(0, 5).map((i) => i.message), warnings: r.warnings.length,
         alerts_high: high.length, alerts_medium: m.alerts.length - high.length,
+        hook_errors: (() => { try { return fs.readFileSync(path.join(p.state, 'hook-errors.log'), 'utf8').trim().split('\n').filter(Boolean).length; } catch { return 0; } })(),
         last_alert: last ? { ts: last.ts, severity: last.severity, ko: last.ko, en: last.en, name: last.name, preview: last.preview } : null,
         viewer: await runningViewer(home), home,
       };
       if (opts.json) process.stdout.write(JSON.stringify(out) + '\n');
-      else process.stdout.write(`${r.ok ? '봉인 온전함' : '봉인이 깨졌다'} · 기록 ${r.records}개 · 위험 ${high.length}건 · 주의 ${m.alerts.length - high.length}건 · 마지막 ${r.last_ts || '-'}\n`);
+      else process.stdout.write(`${r.ok ? '봉인 온전함' : '봉인이 깨졌다'} · 기록 ${r.records}개 · 위험 ${high.length}건 · 주의 ${m.alerts.length - high.length}건 · 마지막 ${r.last_ts || '-'}${out.hook_errors ? ` · 훅 오류 ${out.hook_errors}건 (${path.join(p.state, 'hook-errors.log')})` : ''}\n`);
       return r.ok ? 0 : 1;
     }
     case 'timeline': case 'search': case 'show': {

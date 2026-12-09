@@ -79,6 +79,11 @@ export function normalizeHook(input, { agent: hint, event: evHint } = {}) {
   } else {
     const { session_id, transcript_path, hook_event_name, conversation_id, ...rest } = input;
     n.body = rest;
+    if (event === 'stop') {
+      // the agent's final answer for this turn, so the viewer can show the conversation as people saw it
+      n.reply = input.last_assistant_message ?? input.prompt_response ?? (transcript_path ? lastAssistantText(transcript_path) : null);
+      if (n.reply && typeof n.reply !== 'string') n.reply = JSON.stringify(n.reply);
+    }
   }
   return n;
 }
@@ -123,6 +128,10 @@ function recordLocked(home, n, { t = Date.now(), store: shared = null } = {}) {
     evt.tool = n.tool;
     evt.body = { tool_response: n.response };
     if (st.pre[n.key]) links.parent = st.pre[n.key];
+  } else if (n.event === 'stop' && n.reply) {
+    evt.type = 'agent.reply';
+    evt.body = { reply: String(n.reply).slice(0, 8000) };
+    if (st.prompt) links.prompt = st.prompt;
   } else evt.body = n.body || {};
   if (!Object.keys(links).length) delete evt.links;
   const builder = new RecordBuilder({ cfg, key, home });
@@ -187,7 +196,12 @@ export async function hook(home, opts = {}) {
       await daemonRequest(cfg.daemon.socket, { op: 'hook', input, agent: opts.agent, event: opts.event });
     } else recordHookEvent(home, input, { agent: opts.agent, event: opts.event });
   } catch (e) {
-    process.stderr.write(`sealbook hook: ${e.message}\n`);
+    // never print from a hook (it would show up in the agent's UI on every prompt): keep it in a log instead
+    try {
+      const f = path.join(paths(home).state, 'hook-errors.log');
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.appendFileSync(f, `${new Date().toISOString()} ${opts.agent || ''} ${opts.event || ''} ${String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')}\n`);
+    } catch {}
   }
   if (opts.start_daemon) startDaemonIfDown(home);
   // Gemini CLI parses stdout as JSON: an empty object means "no decision".
@@ -211,4 +225,25 @@ function startDaemonIfDown(home) {
     const bin = new URL('../../bin/sealbook.js', import.meta.url);
     spawn(process.execPath, [fileURLToPath(bin), 'daemon', '--home', home], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }).catch(() => {});
+}
+
+/** Last assistant text in a Claude Code transcript (reads only the tail of the file). */
+export function lastAssistantText(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    const len = Math.min(size, 512 * 1024);
+    const buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, size - len);
+    const lines = buf.toString('utf8').split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let d; try { d = JSON.parse(lines[i]); } catch { continue; }
+      if (d.type === 'user' && d.message && typeof d.message.content === 'string' && !d.isMeta) break; // previous turn
+      if (d.type !== 'assistant' || !d.message || !Array.isArray(d.message.content)) continue;
+      const text = d.message.content.filter((c) => c && c.type === 'text').map((c) => c.text).join('\n').trim();
+      if (text) return text;
+    }
+  } catch {} finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
+  return null;
 }

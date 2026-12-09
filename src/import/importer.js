@@ -81,6 +81,7 @@ export function runImport(home, plan) {
         const links = { import: sealedStart.id };
         let evt;
         if (e.kind === 'prompt') evt = { type: 'hook.prompt', body: { prompt: e.prompt, cwd: e.cwd } };
+        else if (e.kind === 'reply') { if (prompt) links.prompt = prompt; evt = { type: 'agent.reply', body: { reply: String(e.reply).slice(0, 8000) } }; }
         else if (e.kind === 'pre') {
           if (prompt) links.prompt = prompt;
           if (last) links.follows = last;

@@ -66,6 +66,8 @@ export const claudeCode = {
         for (const c of msg.content) {
           if (c && c.type === 'tool_use') yield { ...base, kind: 'pre', tool: c.name, input: c.input, key: c.id };
         }
+        const said = msg.content.filter((c) => c && c.type === 'text').map((c) => c.text).join('\n').trim();
+        if (said && !msg.content.some((c) => c && c.type === 'tool_use')) yield { ...base, kind: 'reply', reply: said };
       }
     }
   },
@@ -87,7 +89,10 @@ export const codex = {
       if (d.type === 'turn_context' && p.cwd) cwd = p.cwd;
       if (d.type !== 'response_item') continue;
       const base = { ts: d.timestamp, cwd, session };
-      if (p.type === 'message' && p.role === 'user') {
+      if (p.type === 'message' && p.role === 'assistant' && (p.phase === 'final_answer' || !p.phase)) {
+        const t = (Array.isArray(p.content) ? p.content : []).filter((c) => c && (c.type === 'output_text' || c.type === 'text')).map((c) => c.text).join('\n').trim();
+        if (t) yield { ...base, kind: 'reply', reply: t };
+      } else if (p.type === 'message' && p.role === 'user') {
         const t = textOf(p.content);
         if (t && !INJECTED.test(t)) yield { ...base, kind: 'prompt', prompt: t };
       } else if (p.type === 'function_call') {

@@ -11,6 +11,8 @@ import { appHtml } from './app.js';
 import { AGENTS } from '../adapters/hooks.js';
 import { buildExport } from './export.js';
 import { projectResolver } from './projects.js';
+import { describe } from '../interpret/describe.js';
+import { buildChat } from '../interpret/chat.js';
 
 const LABELS = Object.fromEntries(BUILTIN_RULES.map((r) => [r.id, r.label]));
 LABELS.secret_field = '비밀값 필드';
@@ -57,8 +59,9 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
       ...s.prompts.map((p) => ({ kind: 'prompt', id: p.id, seq: p.seq, ts: p.ts, text: p.text || '', calls: p.calls })),
       ...s.calls.map((c) => ({
         kind: 'call', id: c.id, seq: c.seq, ts: c.ts, name: c.name, server: c.server, src: c.src, status: c.status, dur_ms: c.dur_ms,
-        preview: c.preview, alerts: c.alerts, resources: dedupe(c.resources), redactions: c.redactions, links: c.links, result: c.result, resultSeq: c.resultSeq,
+        preview: c.preview, alerts: c.alerts, say: describe(c), resources: dedupe(c.resources), redactions: c.redactions, links: c.links, result: c.result, resultSeq: c.resultSeq,
       })),
+      ...(s.replies || []).map((r) => ({ kind: 'reply', id: r.id, seq: r.seq, ts: r.ts, text: r.text })),
     ].sort((a, b) => a.seq - b.seq);
     return { session: id, items };
   };
@@ -99,6 +102,10 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
         const m = sid ? buildModel(file, { session: sid, detect }) : model;
         return json(res, graphFromModel(m));
       }
+      if (url.pathname === '/api/chat') {
+        const c = buildChat(model, url.searchParams.get('id'), url.searchParams.get('lang') === 'en' ? 'en' : 'ko');
+        return c ? json(res, c) : json(res, { error: 'not found' }, 404);
+      }
       if (url.pathname === '/api/projects') {
         const by = new Map();
         for (const s of sessionList(model)) {
@@ -114,7 +121,7 @@ export function createViewer(file, { token = randomBytes(16).toString('hex'), on
         const sel = url.searchParams.get('sessions');
         const out = await buildExport(file, url.searchParams.get('format') || 'chain', {
           sessions: sel ? new Set(sel.split(',').filter(Boolean)) : null,
-          from: url.searchParams.get('from') || null, to: url.searchParams.get('to') || null, detect,
+          from: url.searchParams.get('from') || null, to: url.searchParams.get('to') || null, detect, lang: url.searchParams.get('lang') === 'en' ? 'en' : 'ko',
         });
         res.writeHead(200, { 'content-type': out.type, 'content-disposition': `attachment; filename="${out.name}"`, 'x-filename': out.name, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
         return res.end(out.data);

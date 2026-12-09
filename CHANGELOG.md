@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 — 2026-12-09
+
+- Viewer: **Conversation** tab (first): what you asked → what the agent did in plain words → the agent's answer; "Show raw" opens the records underneath.
+- The agent's final answer is now recorded (Claude Code transcript on Stop, Codex `last_assistant_message`, Gemini `prompt_response`) and imported from past transcripts; masked like everything else.
+- Export: "Conversation (interpreted)" as HTML or Markdown; the forensic report gets a plain-language conversation section.
+- Hooks are silent: Node warnings are suppressed and errors go to a log file instead of the agent's screen (`sealbook status` shows the count). Fixes warning lines on Windows after each prompt.
+- Guard: bare log file names only trigger it for modifying commands or edits aimed at them (mentioning them in code or docs is fine).
+
 ## 0.1.1 — 2026-12-05
 
 - `sealbook update`: swaps every installed copy (agent hooks' runtime, connected agents, menu bar/tray app, background recorder and viewer) in one go; the log, keys and config stay untouched.

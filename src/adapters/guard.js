@@ -9,6 +9,8 @@ import { readStdin } from './hooks.js';
  * This is the "can't easily" layer; the hash chain is the "will be caught" layer.
  * String matching can be evaded by an agent that obfuscates paths; OS append-only flags close that gap.
  */
+const readOnlyTool = (tool) => /^(Read|Grep|Glob|LS|read_file|read_many_files|glob|search_file_content|list_directory)$/.test(tool || '');
+
 export function guardDecision(home, input) {
   const tool = input.tool_name || '';
   const ti = input.tool_input || { command: input.command, file_path: input.file_path };
@@ -22,8 +24,13 @@ export function guardDecision(home, input) {
   const needles = new Set([home, real, msys(home), msys(real), home.replace(os.homedir(), '~'), '~/' + rel, '$home/' + rel, '%userprofile%/' + rel, '$env:userprofile/' + rel, '.sealbook', 'sealbook_home'].map(norm));
   const text = norm(JSON.stringify(ti));
   const cmd = typeof ti.command === 'string' ? ti.command : '';
-  // also catch relative use after a `cd` into the log folder: the chain file names are distinctive
-  const hit = [...needles].some((n) => n && text.includes(n)) || /\bchain(-\d{6})?\.jsonl\b|\bsign\.key\b/.test(text);
+  // Also catch relative use after a `cd` into the log folder. File names alone are not enough (tests and docs mention
+  // them all the time), so this only fires for a modifying command or an edit aimed at such a file.
+  const LOGNAME = /\bchain(-\d{6})?\.jsonl\b|\bsign\.key\b/;
+  const targetName = String(ti.file_path || ti.path || ti.notebook_path || '').replace(/\\/g, '/').split('/').pop();
+  const relHit = (LOGNAME.test(cmd) && /(>>?|\b(rm|del|mv|cp|truncate|dd|tee|chmod|chown|chflags|chattr|icacls|attrib|takeown|Set-Acl|Set-Content|Add-Content|Out-File|Clear-Content|Remove-Item|Move-Item|Rename-Item)\b|\bsed\b[^|\n]*\s-i|\bperl\b[^|\n]*\s-[a-z]*i)/i.test(cmd))
+    || (!readOnlyTool(tool) && LOGNAME.test(targetName));
+  const hit = [...needles].some((n) => n && text.includes(n)) || relHit;
   // removing the append-only flag is blocked outright (rare and only meaningful for protected files);
   // ACL changes are everyday Windows admin work, so they are blocked only when they point at SealBook's files
   if (/\bchflags\b[^\n]*\bno(u|s)?appnd\b|\bchattr\b[^\n]*\s-[a-z]*a/i.test(cmd)

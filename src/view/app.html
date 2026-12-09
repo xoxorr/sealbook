@@ -128,6 +128,21 @@ pre{background:#F6F0E1;border:1px solid var(--line);border-radius:10px;padding:1
 .pstep.ask{background:var(--ink);color:#F7F1E3;border-color:var(--ink);border-left-color:var(--ink);max-width:340px;overflow:hidden;text-overflow:ellipsis}
 .pstep .x{font-weight:700;color:var(--mute)}
 .parrow{color:#B7A983}
+.turn{margin:0 0 26px}
+.ai{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.ai .av{width:30px;height:30px;border-radius:50%;background:#1F3A2F;color:#F7F1E3;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.did{background:var(--card);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px;max-width:78%;flex:1}
+.did .h{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.did ul{list-style:none;margin:0;padding:0}
+.did li{padding:3px 0;cursor:pointer;border-radius:6px}
+.did li:hover{background:#F6F0E1}
+.did li.err{color:#A8281E}.did li.none{color:#8A5A12}.did li.risk{color:#A8281E;font-weight:600}
+.did .more{margin-top:6px;font-size:12px;color:var(--green);cursor:pointer;background:none;border:none;padding:0}
+.reply{background:#F1E8D3;border-radius:4px 16px 16px 16px;padding:10px 14px;max-width:78%;white-space:pre-wrap;word-break:break-word;flex:1}
+.reply .h{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:2px}
+.reply.clamp{max-height:16em;overflow:hidden;position:relative}
+.reply.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(transparent,#F1E8D3)}
+.raw{margin:8px 0 0 40px}
 .pfiles{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 .pipewrap{position:relative;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:30px 8px 8px}
 .pipehead{position:absolute;top:8px;left:8px;right:8px;height:16px}
@@ -165,7 +180,7 @@ const T = {
     detail:'상세',linked:'연결된 기록',body:'내용',redNote:'🔒 표시는 쓰기 전에 가린 값입니다. 원문은 복원되지 않으며, 같은 값은 같은 표시로 이어집니다.',
     reload:'새로고침',tooMany:'호출이 많아 이 세션만 표시합니다.',lg:{session:'세션',prompt:'사용자 요청',ok:'성공한 행동',err:'실패',none:'결과 없음',resource:'파일·주소',server:'도구 서버'},
     k:{seq:'번호',ts:'시각',type:'종류',src:'입력원',session:'세션',server:'서버',tool:'도구',method:'메서드',status:'결과',dur_ms:'걸린 시간(ms)',hash:'해시',prev:'앞 해시',resources:'건드린 대상',redactions:'가림'},
-    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',projects:'프로젝트',net3dHelp:'끌어서 돌리기 · 휠로 확대 · 더블클릭으로 자동 회전 켜고 끄기 · 점을 누르면 상세',noFiles:'바꾼 파일 없음',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
+    ms:'ms',noSel:'왼쪽에서 세션을 고르세요.',line:'번째 줄',tampered:'⚠ 변조된 기록',danger:'위험',risky:'위험 행동',high:'위험',medium:'주의',noDanger:'위험해 보이는 행동이 없습니다',alertsTitle:'위험 행동 감지',imported:'가져온 기록',importedTip:'에이전트가 남긴 대화 기록에서 가져왔다. 가져온 순간부터 봉인됐고, 그 전 상태는 증명되지 않는다.',chat:'대화',did:'AI가 한 일',replyH:'AI 답변',details:'원문 보기',hideRaw:'원문 접기',moreReply:'답변 더 보기',noActs:'기록된 행동이 없습니다',fChatMd:'대화 기록 (해석, Markdown)',fChatMdD:'요청 → AI가 한 일(쉬운 말) → AI 답변. 사람이 읽기 좋은 형태',fChatHtml:'대화 기록 (해석, HTML)',fChatHtmlD:'브라우저로 바로 여는 대화 문서',projects:'프로젝트',net3dHelp:'끌어서 돌리기 · 휠로 확대 · 더블클릭으로 자동 회전 켜고 끄기 · 점을 누르면 상세',noFiles:'바꾼 파일 없음',computer:'Computer (프로젝트 없음)',sessionsN:'세션',more:'더 보기',files:'바꾼 파일',ask:'요청',export:'⬇ 내보내기',exTitle:'기록 내보내기',exNote:'가린 개인정보는 가린 채로 나간다. 저장 위치는 다음 창에서 고른다(크롬·엣지). 다른 브라우저는 다운로드 폴더에 저장된다.',scope:'범위',scAll:'전체',scCur:'지금 보고 있는 세션',scPick:'세션 고르기',scRange:'기간',format:'형식',fChain:'봉인된 기록 원본',fChainD:'그대로 sealbook verify로 검증할 수 있다 (범위를 고르면 고른 기록만, 각 기록의 해시는 유지)',fHtml:'보고서 (HTML)',fHtmlD:'무결성·위험 행동·타임라인·가림 통계',fMd:'보고서 (Markdown)',fMdD:'문서 도구에 붙여 넣기 좋음',fGraph:'그래프 (JSON)',fGraphD:'노드·엣지, 시각화 도구용',fObs:'옵시디언 노트 (zip)',fObsD:'세션·파일 노트, [[위키링크]] 연결',save:'저장',cancel:'취소',saving:'만드는 중…',saved:'저장했다',pickNone:'세션을 하나 이상 고르세요.'},
   en: {intact:'Seal intact',intactSub:'All {n} records link from first to last. Nothing was edited or removed.',broken:'Seal broken',brokenSub:'Someone edited or removed records. See where below.',
     records:'Records',sessions:'Sessions',calls:'Agent actions',hidden:'Masked values',redacted:'Masked personal data & secrets',noneRed:'Nothing masked',sess:'Sessions',
     timeline:'Timeline',network:'Network',flow:'Flow',all:'All',fail:'Failed',writes:'File changes',noResult:'No result / blocked',withRed:'Has personal data',
@@ -174,12 +189,12 @@ const T = {
     detail:'Detail',linked:'Linked records',body:'Content',redNote:'🔒 marks values masked before writing. Originals cannot be recovered; equal values share the same mark.',
     reload:'Reload',tooMany:'Many calls: showing this session only.',lg:{session:'Session',prompt:'User request',ok:'Action ok',err:'Failed',none:'No result',resource:'File / URL',server:'Tool server'},
     k:{seq:'#',ts:'Time',type:'Type',src:'Source',session:'Session',server:'Server',tool:'Tool',method:'Method',status:'Status',dur_ms:'Duration (ms)',hash:'Hash',prev:'Prev hash',resources:'Touched',redactions:'Masked'},
-    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',projects:'Projects',net3dHelp:'Drag to rotate · wheel to zoom · double-click toggles auto-spin · click a dot for details',noFiles:'No files changed',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
+    ms:'ms',noSel:'Pick a session on the left.',line:'line',tampered:'⚠ tampered',danger:'Risky',risky:'Risky actions',high:'Risk',medium:'Caution',noDanger:'Nothing risky detected',alertsTitle:'Risky actions',imported:'imported',importedTip:'Imported from the agent\'s own transcript. Sealed from the moment of import; earlier state is not proven.',chat:'Conversation',did:'What the agent did',replyH:'Agent',details:'Show raw',hideRaw:'Hide raw',moreReply:'Show the whole answer',noActs:'No recorded actions',fChatMd:'Conversation (interpreted, Markdown)',fChatMdD:'Request → what the agent did (plain words) → its answer',fChatHtml:'Conversation (interpreted, HTML)',fChatHtmlD:'A conversation page you can open in a browser',projects:'Projects',net3dHelp:'Drag to rotate · wheel to zoom · double-click toggles auto-spin · click a dot for details',noFiles:'No files changed',computer:'Computer (no project)',sessionsN:'sessions',more:'Show more',files:'Changed files',ask:'Request',export:'⬇ Export',exTitle:'Export the log',exNote:'Masked values stay masked. You pick where to save in the next window (Chrome/Edge); other browsers save to Downloads.',scope:'Scope',scAll:'Everything',scCur:'The session on screen',scPick:'Pick sessions',scRange:'Date range',format:'Format',fChain:'Sealed log (original)',fChainD:'Verifiable as is with sealbook verify (a selection keeps each record\'s hash)',fHtml:'Report (HTML)',fHtmlD:'Integrity, risky actions, timeline, masking stats',fMd:'Report (Markdown)',fMdD:'Good for docs and tickets',fGraph:'Graph (JSON)',fGraphD:'Nodes and edges for visualization tools',fObs:'Obsidian notes (zip)',fObsD:'Session and file notes with [[wikilinks]]',save:'Save',cancel:'Cancel',saving:'Preparing…',saved:'Saved',pickNone:'Pick at least one session.'}
 };
 const qlang = new URLSearchParams(location.search).get('lang');
 let lang = qlang === 'en' || qlang === 'ko' ? qlang : (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
 const t = (k) => T[lang][k];
-const S = { state: null, session: null, items: null, tab: 'timeline', filter: 'all', graph: null, projects: null, project: null, pshow: 6, pitems: {} };
+const S = { state: null, session: null, items: null, tab: 'chat', filter: 'all', chat: null, raw: {}, graph: null, projects: null, project: null, pshow: 6, pitems: {} };
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -262,8 +277,8 @@ function renderSide() {
 function renderToolbar() {
   const bar = document.getElementById('toolbar');
   bar.innerHTML = '';
-  for (const k of ['projects', 'timeline', 'network', 'flow']) bar.append(h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; render(); } }, t(k)));
-  if (S.tab !== 'network' && S.tab !== 'projects') {
+  for (const k of ['chat', 'projects', 'timeline', 'network', 'flow']) bar.append(h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; render(); } }, t(k)));
+  if (S.tab !== 'network' && S.tab !== 'projects' && S.tab !== 'chat') {
     bar.append(h('span', { class: 'sep' }));
     for (const k of ['all', 'danger', 'fail', 'writes', 'noResult', 'withRed']) bar.append(h('button', { class: 'flt' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; render(); } }, t(k)));
   }
@@ -461,6 +476,7 @@ function render() {
   v.className = 'view';
   if (!S.state.sessions.length) { v.append(h('div', { class: 'empty' }, h('div', { style: 'font-size:46px' }, '📒'), h('h2', {}, t('empty')), h('p', { html: t('emptyHow') }))); return; }
   if (S.tab === 'projects') { renderProjects(v); return; }
+  if (S.tab === 'chat') { renderChat(v); return; }
   if (!S.items) { v.append(h('div', { class: 'empty' }, t('noSel'))); return; }
   if (S.tab === 'timeline') renderTimeline(v);
   else if (S.tab === 'flow') renderFlow(v);
@@ -618,7 +634,7 @@ function openExport() {
   const status = h('span', { class: 'note' });
   m.append(h('h2', {}, t('exTitle')), h('p', { class: 'note' }, t('exNote')),
     h('fieldset', {}, h('legend', {}, t('scope')), radio('scope', 'all', t('scAll'), '', true), radio('scope', 'cur', t('scCur'), S.session || ''), radio('scope', 'pick', t('scPick')), picks, radio('scope', 'range', t('scRange')), h('div', { class: 'row2' }, from, '~', to)),
-    h('fieldset', {}, h('legend', {}, t('format')), radio('fmt', 'chain', t('fChain'), t('fChainD'), true), radio('fmt', 'report-html', t('fHtml'), t('fHtmlD')), radio('fmt', 'report-md', t('fMd'), t('fMdD')), radio('fmt', 'graph', t('fGraph'), t('fGraphD')), radio('fmt', 'obsidian', t('fObs'), t('fObsD'))),
+    h('fieldset', {}, h('legend', {}, t('format')), radio('fmt', 'chat-html', t('fChatHtml'), t('fChatHtmlD'), true), radio('fmt', 'chat-md', t('fChatMd'), t('fChatMdD')), radio('fmt', 'chain', t('fChain'), t('fChainD')), radio('fmt', 'report-html', t('fHtml'), t('fHtmlD')), radio('fmt', 'report-md', t('fMd'), t('fMdD')), radio('fmt', 'graph', t('fGraph'), t('fGraphD')), radio('fmt', 'obsidian', t('fObs'), t('fObsD'))),
     h('div', { class: 'acts' }, status, h('button', { class: 'btn', onclick: closeExport }, t('cancel')), h('button', { class: 'btn pri', onclick: () => doExport(m, picks, from, to, status) }, t('save'))));
   document.getElementById('exbg').classList.add('on');
 }
@@ -626,7 +642,7 @@ function closeExport() { document.getElementById('exbg').classList.remove('on');
 async function doExport(m, picks, from, to, status) {
   const scope = m.querySelector('input[name=scope]:checked').value;
   const fmt = m.querySelector('input[name=fmt]:checked').value;
-  const q = new URLSearchParams({ format: fmt, t: TOKEN });
+  const q = new URLSearchParams({ format: fmt, t: TOKEN, lang });
   if (scope === 'cur' && S.session) q.set('sessions', S.session);
   if (scope === 'pick') {
     const ids = [...picks.querySelectorAll('input:checked')].map((x) => x.value);
@@ -653,8 +669,42 @@ async function doExport(m, picks, from, to, status) {
 }
 document.getElementById('exbg').addEventListener('click', (e) => { if (e.target.id === 'exbg') closeExport(); });
 
+// ---------- conversation: what people saw (request → what the agent did → answer) ----------
+function renderChat(v) {
+  if (!S.session) { v.append(h('div', { class: 'empty' }, t('noSel'))); return; }
+  const key = S.session + '|' + lang;
+  if (!S.chat || S.chat.key !== key) {
+    v.append(h('div', { class: 'note' }, '…'));
+    api('/api/chat?id=' + encodeURIComponent(S.session) + '&lang=' + lang).then((c) => { S.chat = { key, data: c }; render(); });
+    return;
+  }
+  const byId = new Map((S.items || []).filter((i) => i.kind === 'call').map((i) => [i.id, i]));
+  const turns = S.chat.data.turns || [];
+  if (!turns.length) { v.append(h('div', { class: 'empty' }, t('noActs'))); return; }
+  turns.forEach((tn, ti) => {
+    const box = h('div', { class: 'turn' });
+    if (tn.prompt) box.append(h('div', { class: 'prompt' }, h('div', { class: 'bubble', onclick: () => openDetail(tn.prompt.id, t('user')) }, h('div', { class: 'who' }, '💬 ' + t('user') + ' · ' + time(tn.prompt.ts)), rich(tn.prompt.text.slice(0, 1200)))));
+    else box.append(h('div', { class: 'note', style: 'margin:10px 0' }, t('noPrompt')));
+    if (tn.steps.length) {
+      const ul = h('ul', {}, tn.steps.map((st) => h('li', { class: st.risky ? 'risk' : st.status, title: st.alerts.map((a) => a.label).join(', '), onclick: () => { const c = byId.get(st.ids[0]); openDetail(st.ids[0], c ? c.name : ''); } },
+        st.icon + ' ', rich(st.text), st.status === 'err' ? ' ✗' : st.status === 'none' ? ' ⏸' : '', st.alerts.length ? h('span', { class: 'al ' + (st.alerts.some((a) => a.severity === 'high') ? 'high' : 'medium'), style: 'margin-left:6px' }, '⚠ ' + st.alerts.map((a) => a.label).join(', ')) : null)));
+      const open = S.raw[ti];
+      const did = h('div', { class: 'did' }, h('div', { class: 'h' }, '🤖 ' + t('did')), ul, h('button', { class: 'more', onclick: () => { S.raw[ti] = !open; render(); } }, open ? t('hideRaw') : t('details')));
+      box.append(h('div', { class: 'ai' }, h('div', { class: 'av' }, '🤖'), did));
+      if (open) box.append(h('div', { class: 'raw calls' }, tn.steps.flatMap((st) => st.ids.map((id) => byId.get(id)).filter(Boolean).map((c) => callCard(c)))));
+    }
+    if (tn.reply) {
+      const long = tn.reply.text.length > 700;
+      const rp = h('div', { class: 'reply' + (long ? ' clamp' : '') }, h('div', { class: 'h' }, '💬 ' + t('replyH') + ' · ' + time(tn.reply.ts)), rich(tn.reply.text));
+      const wrapR = h('div', {}, rp, long ? h('button', { class: 'more', onclick: (e) => { rp.classList.remove('clamp'); e.target.remove(); } }, t('moreReply')) : null);
+      box.append(h('div', { class: 'ai' }, h('div', { class: 'av', style: 'background:#C9B48A' }, '💬'), wrapR));
+    }
+    v.append(box);
+  });
+}
+
 async function pick(id) {
-  S.session = id; S.items = null; S.graph = null;
+  S.session = id; S.items = null; S.graph = null; S.chat = null; S.raw = {};
   renderSide(); render();
   const [items, graph] = await Promise.all([api('/api/session?id=' + encodeURIComponent(id)), api('/api/graph?id=' + encodeURIComponent(id))]);
   if (S.session !== id) return;

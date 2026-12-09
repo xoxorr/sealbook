@@ -36,6 +36,10 @@ export function buildModel(file, { session, sessions: only = null, from = null, 
     if (r.agent && !s.agent) s.agent = r.agent;
     if (r.type === 'session.client' && r.body) s.client = r.body.client;
     if (!s.cwd && r.body && typeof r.body.cwd === 'string' && (r.type === 'session.start' || r.type === 'hook.prompt' || r.type === 'hook.pre')) s.cwd = r.body.cwd;
+    if (r.type === 'agent.reply') {
+      (s.replies = s.replies || []).push({ id: r.id, seq: r.seq, ts: r.ts, text: (r.body && r.body.reply) || '', prompt: r.links && r.links.prompt });
+      continue;
+    }
     if (r.type === 'hook.prompt') {
       const p = { id: r.id, seq: r.seq, ts: r.ts, session: r.session, text: r.body && r.body.prompt, calls: [] };
       prompts.set(r.id, p); s.prompts.push(p);
@@ -76,7 +80,7 @@ function preview(r) {
   if (!b || typeof b !== 'object') return '';
   const input = r.type === 'hook.pre' ? b.tool_input : b.arguments !== undefined ? b.arguments : b;
   if (!input || typeof input !== 'object') return String(input ?? '').slice(0, 160);
-  const pick = input.command ?? input.file_path ?? input.path ?? input.url ?? input.uri ?? input.query ?? input.pattern ?? input.text ?? input.description;
+  const pick = input.command ?? input.cmd ?? input.pattern ?? input.query ?? input.file_path ?? input.path ?? input.url ?? input.uri ?? input.text ?? input.description;
   const out = typeof pick === 'string' ? pick : JSON.stringify(input);
   return out.replace(/\s+/g, ' ').slice(0, 160);
 }

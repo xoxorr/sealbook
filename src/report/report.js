@@ -1,6 +1,7 @@
 import { verifyChain } from '../core/verify.js';
 import { buildModel } from '../exporters/model.js';
 import { BUILTIN_RULES } from '../redact/rules.js';
+import { buildChat } from '../interpret/chat.js';
 
 const LABEL = Object.fromEntries(BUILTIN_RULES.map((r) => [r.id, r.label]));
 LABEL.secret_field = '비밀값 필드';
@@ -61,7 +62,19 @@ function toMarkdown(d) {
     L.push('| # | 시각 | 수준 | 종류 | 행동 |', '|---|---|---|---|---|');
     for (const a of d.model.alerts) L.push(`| ${a.seq} | ${t(a.ts)} | ${a.severity === 'high' ? '위험' : '주의'} | ${a.ko} | ${cell(a.name + ' ' + (a.preview || '')).slice(0, 120)} |`);
   }
-  L.push('', '## 5. 타임라인', '');
+  L.push('', '## 5. 대화 요약 (해석)', '', '> 요청 → AI가 한 일(쉬운 말로) → AI 답변. 원문은 아래 타임라인과 기록 원본에 있다.', '');
+  for (const s of d.model.sessions.values()) {
+    const c = buildChat(d.model, s.id, 'ko');
+    if (!c || !c.turns.length) continue;
+    L.push(`### ${s.id}`, '');
+    for (const t of c.turns) {
+      L.push(`- **사용자:** ${cell((t.prompt ? t.prompt.text : '(요청 정보 없음)').slice(0, 200))}`);
+      for (const st of t.steps) L.push(`  - ${st.icon} ${cell(st.text)}${st.status === 'err' ? ' — 실패' : st.status === 'none' ? ' — 결과 없음' : ''}${st.alerts.length ? ' ⚠ ' + st.alerts.map((a) => a.label).join(', ') : ''}`);
+      if (t.reply) L.push(`  - **AI 답변:** ${cell(t.reply.text.slice(0, 300))}`);
+    }
+    L.push('');
+  }
+  L.push('', '## 6. 타임라인', '');
   for (const s of d.model.sessions.values()) {
     if (!s.calls.length && !s.prompts.length) continue;
     L.push(`### 세션 ${s.id}`, '', `${t(s.start)} ~ ${t(s.end)}${s.client ? ` · 클라이언트 ${s.client.name} ${s.client.version || ''}` : ''}`, '');
@@ -74,11 +87,11 @@ function toMarkdown(d) {
     }
     L.push('');
   }
-  L.push('## 6. 실패·결과 없는 호출', '');
+  L.push('## 7. 실패·결과 없는 호출', '');
   const bad = [...d.failures, ...d.unanswered];
   if (!bad.length) L.push('없다.');
   for (const c of bad) L.push(`- #${c.seq} ${t(c.ts)} \`${c.server ? c.server + '/' : ''}${c.name}\` — ${c.status || '결과 없음 (응답 전 종료 또는 기록 누락 가능)'} (id ${c.id})`);
-  L.push('', '## 7. 건드린 리소스', '');
+  L.push('', '## 8. 건드린 리소스', '');
   const res = [...d.model.resources.values()].sort((a, b) => b.uses.length - a.uses.length);
   if (!res.length) L.push('없다.');
   for (const r of res.slice(0, 200)) L.push(`- \`${r.ref}\` (${r.kind}) — ${r.uses.length}회: ${[...new Set(r.uses.map((u) => u.op))].join(', ')}`);

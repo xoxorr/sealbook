@@ -10,6 +10,7 @@ import obsidian from '../exporters/obsidian.js';
 import { buildReport } from '../report/report.js';
 import { removeTree } from '../core/fsutil.js';
 import { zip } from '../core/zip.js';
+import { chatDocument } from '../interpret/chat.js';
 import { VERSION } from '../core/record.js';
 
 /**
@@ -21,7 +22,7 @@ import { VERSION } from '../core/record.js';
  *   obsidian     zipped Obsidian notes
  * scope: { sessions: Set|null, from: ISO|null, to: ISO|null }
  */
-export async function buildExport(file, format, { sessions = null, from = null, to = null, detect = {} } = {}) {
+export async function buildExport(file, format, { sessions = null, from = null, to = null, detect = {}, lang = 'ko' } = {}) {
   const v = verifyChain(file);
   const chain = (v.chain || 'sb').replace(/^sb-/, '').slice(0, 8);
   const partial = Boolean(sessions || from || to);
@@ -54,6 +55,13 @@ export async function buildExport(file, format, { sessions = null, from = null, 
     case 'report-md': {
       const fmt = format === 'report-html' ? 'html' : 'md';
       return { name: `${base}-report.${fmt}`, type: fmt === 'html' ? 'text/html; charset=utf-8' : 'text/markdown; charset=utf-8', data: Buffer.from(buildReport(file, { format: fmt, sessions, from, to, detect })) };
+    }
+    case 'chat-md':
+    case 'chat-html': {
+      const m = buildModel(file, { sessions, from, to, detect });
+      const ids = [...m.sessions.values()].filter((s) => s.calls.length || s.prompts.length).sort((a, b) => String(a.start).localeCompare(String(b.start))).map((s) => s.id);
+      const html = format === 'chat-html';
+      return { name: `${base}-conversation.${html ? 'html' : 'md'}`, type: html ? 'text/html; charset=utf-8' : 'text/markdown; charset=utf-8', data: Buffer.from(chatDocument(m, ids, { format: html ? 'html' : 'md', lang })) };
     }
     case 'graph':
       return { name: `${base}-graph.json`, type: 'application/json', data: Buffer.from(JSON.stringify(graphFromModel(buildModel(file, { sessions, from, to, detect })), null, 1)) };

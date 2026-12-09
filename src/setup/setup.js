@@ -43,7 +43,8 @@ export function forwarderPath(root = ROOT) {
 }
 
 function commands(home, script, opts = {}) {
-  const base = `${q(process.execPath)} ${q(script)}`;
+  // --no-warnings: hooks must stay silent in the agent's UI
+  const base = `${q(process.execPath)} --no-warnings ${q(script)}`;
   const h = home === path.join(os.homedir(), '.sealbook') ? '' : ` --home ${q(home)}`;
   const fwd = opts.native === false ? null : forwarderPath(path.resolve(path.dirname(script), '..'));
   if (fwd) {

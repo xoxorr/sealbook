@@ -21,7 +21,7 @@
 
 ## Install
 
-> Status: v0.1.1 ([CHANGELOG](CHANGELOG.md)). Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
+> Status: v0.1.2 ([CHANGELOG](CHANGELOG.md)). Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
 
 **Windows** (PowerShell, works under the default execution policy, no Git needed):
 
@@ -65,13 +65,17 @@ sealbook view          # opens a local page in your browser (127.0.0.1 only, not
 sealbook view --demo   # look around with sample data first
 ```
 
+<p align="center"><img src="assets/view-chat-en.png" alt="Conversation: what you asked, what the agent did in plain words, and its answer" width="880"></p>
+
+- **Conversation** (first tab) shows a session the way people saw it: what you asked → what the agent did, in plain words ("Read 3 files", "Ran the tests → failed", "Committed …") → the agent's answer. Risky steps stay flagged; "Show raw" opens the exact records underneath. The agent's answer is taken from Claude Code's transcript, or from Codex / Gemini CLI's hook input.
+
 <p align="center"><img src="assets/view-timeline-en.png" alt="Timeline: user requests, every agent action, risky actions in red, masked values as lock chips" width="880"></p>
 
 - **Seal status first.** Green seal: every record links from first to last. Broken red seal: the page tells you which record was changed.
 - **Timeline** reads like a chat: what you asked, then each thing the agent did (read, edit, run, fetch) with results, durations, touched files and 🔒 masked values. Risky actions get red/orange badges; filter with "Risky".
 - **Projects** draws one project as a pipeline in fixed columns — project → sessions → requests → changed files — so it never tangles. Each request box shows only counts (actions, failures, risky ones); click it for the actions, click a file to see every request that touched it. A project is the git repository a session ran in, or a name you set in `config.json` → `projects`; everything else is **Computer**.
 - **Network** is a 3D view of everything at once (requests, actions, files; risky actions glow red/orange): drag to rotate, wheel to zoom, click a dot. **Flow** lays each request out left to right.
-- **⬇ Export** (right end of the tab bar) saves everything or a selection (current session, picked sessions, a date range) as the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
+- **⬇ Export** (right end of the tab bar) saves everything or a selection (current session, picked sessions, a date range) as the **conversation with interpretation** (HTML/Markdown, the readable one), the sealed log itself (verifiable with `sealbook verify`), an HTML/Markdown report, graph JSON or Obsidian notes. You choose the folder (Chrome/Edge; other browsers use Downloads).
 
 | Projects | Export |
 |---|---|
@@ -198,7 +202,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 94 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 99 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```
