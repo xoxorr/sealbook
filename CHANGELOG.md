@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-09
+
+- Windows: hook commands now start with an unquoted word (`node` when it is on PATH, else the bare path). Some Claude Code installs run hooks through PowerShell, which read the old quoted path as a string, so the hooks never ran and Claude Code showed "A hook gave no usable answer" before every action. Run `sealbook update` once to rewrite the hooks.
+
 ## 0.1.2 — 2026-12-09
 
 - Viewer: **Conversation** tab (first): what you asked → what the agent did in plain words → the agent's answer; "Show raw" opens the records underneath.

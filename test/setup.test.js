@@ -98,3 +98,12 @@ test('setup works when the user folder has Korean letters and spaces (C:\\Users\
   assert.equal(run.status, 0, run.stderr);
   assert.match(fs.readFileSync(path.join(h, '.sealbook', 'log', 'chain.jsonl'), 'utf8'), /"session":"cc-kr"/);
 });
+
+test('Windows hook commands never start with a quoted word (PowerShell reads that as a string)', async () => {
+  const { programToken } = await import('../src/setup/setup.js');
+  const exe = 'C:\\Program Files\\nodejs\\node.exe';
+  assert.equal(programToken(exe, { platform: 'win32', pathNode: 'C:\\Program Files\\nodejs\\node.exe' }), 'node');
+  assert.equal(programToken('C:\\nodejs\\node.exe', { platform: 'win32', pathNode: null }), 'C:\\nodejs\\node.exe');
+  assert.equal(programToken(exe, { platform: 'win32', pathNode: 'C:\\other\\node.exe' }), '"' + exe + '"');
+  assert.equal(programToken('/usr/local/bin/node', { platform: 'darwin' }), '/usr/local/bin/node');
+});

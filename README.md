@@ -21,7 +21,7 @@
 
 ## Install
 
-> Status: v0.1.2 ([CHANGELOG](CHANGELOG.md)). Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
+> Status: v0.1.3 ([CHANGELOG](CHANGELOG.md)). Not on npm yet — install straight from GitHub. Needs [Node.js](https://nodejs.org) 20 or newer (the Windows installer offers to install it).
 
 **Windows** (PowerShell, works under the default execution policy, no Git needed):
 
@@ -57,6 +57,8 @@ sealbook --version       # also warns when the hooks still run an older copy
 ```
 
 On Windows, running the install line again does the same. What changed: [CHANGELOG.md](CHANGELOG.md). SealBook never checks for updates by itself (nothing leaves your machine unless you run this).
+
+If Claude Code on Windows shows *"A hook gave no usable answer"* before each action, the hooks were written by 0.1.2 or older and your Claude Code runs them through PowerShell. Run `sealbook update` once (or the install line) and open a new session.
 
 ## See what your agent did
 
@@ -202,7 +204,7 @@ Honest list in [docs/ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-위협-모델-�
 ## Development
 
 ```sh
-npm test          # 99 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
+npm test          # 100 tests (node:test) + platform-specific ones; CI: Windows & Linux × Node 20/22/24, macOS × Node 20/24
 npm run bench     # latency benchmark, writes bench/results/
 scripts/agent-live-test.sh   # real Claude Code through the gateway (temporary --mcp-config)
 ```

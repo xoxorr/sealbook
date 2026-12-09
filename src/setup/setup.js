@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { copyTree, removeTree } from '../core/fsutil.js';
 import { loadConfig, paths } from '../core/config.js';
@@ -42,21 +43,41 @@ export function forwarderPath(root = ROOT) {
   return fs.existsSync(f) ? f : null;
 }
 
+/**
+ * First word of a hook command. Agents run hooks through different shells (Git Bash, cmd, and on some Windows
+ * machines PowerShell). PowerShell reads a command line that *starts* with a quoted path as a plain string and fails
+ * ("A hook gave no usable answer"), so the first word must never be quoted:
+ *   1. `node` when the same Node is found on PATH, 2. the bare path when it has no spaces, 3. quoted (bash/cmd only).
+ */
+export function programToken(exe, { platform = process.platform, pathNode = undefined } = {}) {
+  if (platform !== 'win32') return q(exe);
+  const onPath = pathNode !== undefined ? pathNode : (() => {
+    try {
+      const r = spawnSync('where', ['node'], { encoding: 'utf8', windowsHide: true });
+      return (r.stdout || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)[0] || null;
+    } catch { return null; }
+  })();
+  if (onPath && path.win32.resolve(onPath).toLowerCase() === path.win32.resolve(exe).toLowerCase()) return 'node';
+  if (!/[\s"&|<>^()%!,;=']/.test(exe)) return exe;
+  return '"' + exe + '"';
+}
+
 function commands(home, script, opts = {}) {
   // --no-warnings: hooks must stay silent in the agent's UI
-  const base = `${q(process.execPath)} --no-warnings ${q(script)}`;
+  const base = `${programToken(process.execPath, opts)} --no-warnings ${q(script)}`;
   const h = home === path.join(os.homedir(), '.sealbook') ? '' : ` --home ${q(home)}`;
   const fwd = opts.native === false ? null : forwarderPath(path.resolve(path.dirname(script), '..'));
   if (fwd) {
     // fast path: native forwarder -> running recorder; slow path (recorder down): the Node hook, which also starts one
     const { defaultSocket } = opts;
     const sock = q(defaultSocket(home));
+    const fw = programToken(fwd, { ...opts, pathNode: null });
     return {
       hook: (agent, event) => (event === 'SessionStart'
         // once per session and may need to print a recap: the plain Node hook is fine here
         ? `${base} hook --agent ${agent}${event ? ' --event ' + event : ''}${h}`
-        : `${q(fwd)} --socket ${sock} --agent ${agent}${event ? ' --event ' + event : ''} -- ${base} hook --agent ${agent}${event ? ' --event ' + event : ''} --start-daemon${h}`),
-      guard: `${q(fwd)} --socket ${sock} --guard -- ${base} guard${h}`,
+        : `${fw} --socket ${sock} --agent ${agent}${event ? ' --event ' + event : ''} -- ${base} hook --agent ${agent}${event ? ' --event ' + event : ''} --start-daemon${h}`),
+      guard: `${fw} --socket ${sock} --guard -- ${base} guard${h}`,
       mcp: { command: process.execPath, args: [script, 'serve', ...(h ? ['--home', home] : [])] },
       native: true,
     };

@@ -21,7 +21,7 @@
 
 ## 설치
 
-> 상태: v0.1.2 ([바뀐 점](CHANGELOG.md)). 아직 npm에는 없어서 깃허브에서 바로 설치한다. [Node.js](https://nodejs.org) 20 이상이 필요하다(윈도우 설치 스크립트는 없으면 설치할지 물어본다).
+> 상태: v0.1.3 ([바뀐 점](CHANGELOG.md)). 아직 npm에는 없어서 깃허브에서 바로 설치한다. [Node.js](https://nodejs.org) 20 이상이 필요하다(윈도우 설치 스크립트는 없으면 설치할지 물어본다).
 
 **윈도우** (PowerShell. 기본 실행 정책에서 되고 Git이 없어도 된다):
 
@@ -57,6 +57,8 @@ sealbook --version       # 훅이 아직 옛 사본을 쓰고 있으면 알려 �
 ```
 
 윈도우는 설치 한 줄을 다시 실행해도 같다. 바뀐 점은 [CHANGELOG.md](CHANGELOG.md). SealBook은 스스로 업데이트를 확인하지 않는다(이 명령을 칠 때만 깃허브에 접속한다).
+
+윈도우 Claude Code에서 동작마다 *"A hook gave no usable answer"* 알림이 뜨면, 0.1.2 이하가 쓴 훅을 Claude Code가 PowerShell로 실행하다 실패하는 것이다. `sealbook update`를 한 번 실행하고(또는 설치 한 줄) 새 세션을 열면 된다.
 
 ## AI가 한 일을 눈으로 보기
 
@@ -202,7 +204,7 @@ sealbook export --to obsidian --out ~/Vault/sealbook   # 세션·리소스 노�
 ## 개발
 
 ```sh
-npm test          # 시험 99개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
+npm test          # 시험 100개 (node:test) + 플랫폼별 시험. CI: 윈도우·리눅스 × Node 20·22·24, 맥 × Node 20·24
 npm run bench     # 지연 벤치마크, bench/results/에 저장
 scripts/agent-live-test.sh   # 실제 Claude Code가 관문을 거쳐 도구를 쓰는지 (임시 --mcp-config)
 ```
